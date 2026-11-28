@@ -1,40 +1,25 @@
 # BoardBuddy Progress
 
-Updated: 2026-11-25
+Updated: 2026-11-28
 
-## Completed and verified
+## What I finished
 
-- Frontend scaffold and responsive navigation are present.
-- Mock registration, login, logout, client-side role routing, and sample dashboards are implemented.
-- `npm run build` in `frontend/` passed on 2026-11-25.
-- Initial local commits `1f61e6e` and `f508d51` were pushed to the public GitHub repository and verified on 2026-11-25.
-- The user confirmed that the frontend is the only developed application layer; the dashboard is sample data, and no MySQL schema or backend implementation existed before the server foundation step.
-- The backend package manifest is valid; `npm ls --depth=0` passed, and the Express health endpoint returned the expected JSON on 2026-11-25.
+- I added the first MySQL schema and connected the backend to my local database.
+- I added real email registration and login for Landlord and Tenant accounts. I also added the Google sign-in option.
+- I updated the frontend layout, sidebar, and top bar.
+- I removed the sample dashboard data. The dashboard now shows empty states until real records are added.
+- I built UI layouts for Bills, Payments, Maintenance, Announcements, and Profile. These pages do not show made-up records.
+- I updated the login page to match the new UI.
+- I pushed the UI changes to my public GitHub repository as separate commits.
 
-## In development
+## What I tested
 
-- Initial MySQL schema design and connection planning.
+- `npm run db:check` connected to MySQL and found the BoardBuddy tables.
+- I tested email registration and login with temporary accounts, then removed those accounts.
+- `npm run lint` and `npm run build` passed in `frontend/` on 2026-11-28.
+- I checked the login page on desktop and at a 390px mobile width.
 
-## Remaining
+## Current state
 
-- Real authentication and API integration, including password hashing, JWT, and server-side authorization.
-- MySQL schema and migrations or safe setup SQL.
-- Room, tenant, billing, payment, maintenance, announcement, reminder, and tenant portal functionality.
-- Tests of data flows and access control.
-
-## Known issues
-
-- The linked previous conversation could not be read by the available web tool; historical decisions are unverified, but the current development stage was confirmed by the user.
-- Backend application routes and `backend/database/schema.sql` are still empty. There is no MySQL database setup yet.
-- The frontend still uses mock accounts in local storage, including plaintext demo passwords. It must not be used with real data.
-- Dashboard figures are fixed sample values. Other module pages are placeholders.
-- `npm run lint` currently fails: `AuthContext.jsx` exports a hook alongside a component, and `api.js` has an unused destructured `password` binding.
-- No database schema has been created yet.
-
-## Latest milestone
-
-The user confirmed that the dashboard is a visual sample and that backend and MySQL development had not started. The first backend foundation step repaired the package manifest and added a tested Express health endpoint.
-
-## Next development step
-
-Design the initial MySQL schema and connection as the next small step. Keep the existing frontend and sample dashboard unchanged.
+- The dashboard and feature pages are UI layouts. Bills, payments, maintenance, announcements, rooms, and tenants still need real records and backend routes.
+- Google sign-in needs a live check after the Google client ID is set up.
