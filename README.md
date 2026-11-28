@@ -1,45 +1,29 @@
 # BoardBuddy
 
-A web-based boarding house tenant and rent management system in development.
+BoardBuddy is my web project for managing a boarding house. I am building it for landlords and tenants.
 
-## Current state
+## What works now
 
-The React frontend has a responsive navigation layout, mock registration and login, role-based page navigation, and a sample dashboard. A basic Express server exposes a health endpoint; authentication, application APIs, and MySQL integration are not implemented yet. Do not use the mock accounts for real tenant data.
+- I added real email registration and login for Landlord and Tenant accounts.
+- I connected the backend to MySQL and created the first tables for users, rooms, and room assignments.
+- I added a Google sign-in option. The button appears when I set a Google client ID.
+- I updated the frontend layout and login page. The dashboard and feature pages show empty states instead of made-up records.
 
-## Objectives
+The room, tenant, bill, payment, maintenance, and announcement features still need real data and backend routes. The Rooms and Tenants pages are still placeholders.
 
-BoardBuddy is planned to support landlord and tenant authentication, rooms, tenant assignments, monthly billing and utilities, full and partial payments, maintenance requests, announcements, reminders, and a tenant portal.
+## Tools I use
 
-## Technology
+- Frontend: React, Vite, Tailwind CSS, React Router, Axios, and Lucide React
+- Backend: Node.js, Express, MySQL2, bcrypt, and JWT
+- Database: MySQL
 
-- Frontend: React, Vite, Tailwind CSS, Axios, React Router, Lucide React
-- Backend dependencies: Node.js, Express, MySQL2, CORS, dotenv, bcrypt, JWT, nodemon
-- Planned database: MySQL
+## Run BoardBuddy locally
 
-## Project structure
+1. Start MySQL. For a new database, run `backend/database/schema.sql` in MySQL Workbench. If I already made the database before adding Google sign-in, I run `backend/database/add_google_signin.sql` once instead.
+2. Add my own database settings to `backend/.env`: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME`. I also set `JWT_SECRET` to a random value of at least 32 bytes. `PORT=5000` and `FRONTEND_URL=http://localhost:5173` are the local defaults. `GOOGLE_CLIENT_ID` is needed only for Google sign-in.
+3. In `backend/`, run `npm ci`, `npm run db:check`, and `npm run dev`.
+4. In `frontend/`, run `npm ci` and `npm run dev`. Open the local address shown by Vite.
 
-- `frontend/`: current React application
-- `backend/`: Express health endpoint, dependency files, and empty route placeholders
-- `backend/database/schema.sql`: empty placeholder; database schema has not been created yet
+The frontend sends API requests to `http://localhost:5000/api`. In `frontend/`, I can run `npm run lint` and `npm run build` to check my changes.
 
-## Run the current frontend
-
-1. Install Node.js, then run `cd frontend` and `npm ci` if dependencies are not already installed.
-2. Run `npm run dev` and open the URL shown by Vite.
-3. Run `npm run build` to verify the production build.
-
-The current frontend uses local browser storage for demonstration accounts. `frontend/src/services/api.js` sets `USE_MOCK = true`. It does not connect to MySQL or a running API.
-
-## Run the backend foundation
-
-Run `cd backend` and `npm run dev`. Open `http://localhost:5000/api/health`; it should return `{"status":"ok","service":"BoardBuddy API"}`. The dependencies are already installed in this workspace. On another computer, run `npm ci` first.
-
-The health endpoint does not need a database or environment file. For future configuration, copy `backend/.env.example` to `backend/.env` and fill in local values. Keep `.env` out of Git. MySQL setup instructions will be added when the schema is created. No database credentials or real tenant records belong in Git.
-
-## Available functionality
-
-- Mock landlord and tenant registration, login, logout, and protected navigation
-- Sample landlord and tenant dashboard
-- Placeholder pages for rooms, tenants, bills, payments, maintenance, announcements, and profile
-
-See [PROGRESS.md](PROGRESS.md) for the development stage and next step.
+I keep `backend/.env`, passwords, and real tenant data out of GitHub. I record completed work and test results in [PROGRESS.md](PROGRESS.md).
