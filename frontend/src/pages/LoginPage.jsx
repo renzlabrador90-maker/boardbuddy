@@ -51,53 +51,54 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-brand-50 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-md sm:p-8">
-        <div className="mb-6 flex flex-col items-center">
-          <div className="rounded-xl bg-brand-600 p-3 text-white"><Building2 size={28} /></div>
-          <h1 className="mt-3 text-center text-2xl font-bold">BOARDBUDDY</h1>
-          <p className="mt-1 text-center text-sm text-gray-500">Welcome back. Enter your account details below.</p>
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4 sm:p-6">
+      <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="relative flex flex-col justify-between overflow-hidden bg-[#0b2545] p-7 text-white sm:p-10 lg:min-h-[600px] lg:p-12">
+          <div className="relative z-10 flex items-center gap-3">
+            <span className="rounded-xl bg-brand-600 p-2.5"><Building2 size={24} aria-hidden="true" /></span>
+            <div>
+              <p className="text-lg font-bold leading-tight">BoardBuddy</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-300">Boarding house portal</p>
+            </div>
+          </div>
+          <div className="relative z-10 mt-10 hidden lg:block">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-300">All in one place</p>
+            <h2 className="mt-4 max-w-sm text-4xl font-bold leading-tight tracking-tight">Manage rooms, payments, and updates with ease.</h2>
+            <p className="mt-5 max-w-sm text-base leading-7 text-slate-300">Everything you need for your BoardBuddy account is here.</p>
+          </div>
+          <p className="relative z-10 mt-6 hidden text-xs text-slate-400 lg:block">BoardBuddy</p>
+          <div className="pointer-events-none absolute -bottom-32 -right-20 h-72 w-72 rounded-full bg-brand-600/20 blur-3xl" aria-hidden="true" />
         </div>
 
-        {error && (
-          <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="login-email" className="mb-1 block text-sm font-medium">Email address</label>
-            <input
-              id="login-email" type="email" name="email" autoComplete="email" required
-              value={form.email} onChange={handleChange}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-brand-600 focus:outline-none"
-              placeholder="you@example.com"
-            />
+        <div className="flex flex-col justify-center p-6 sm:p-10 lg:p-12">
+          <div className="mb-8">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-700">Welcome back</p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Login to BoardBuddy</h1>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Enter your account details to continue.</p>
           </div>
-          <div>
-            <label htmlFor="login-password" className="mb-1 block text-sm font-medium">Password</label>
-            <input
-              id="login-password" type="password" name="password" autoComplete="current-password" required
-              value={form.password} onChange={handleChange}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-brand-600 focus:outline-none"
-              placeholder="••••••••"
-            />
+
+          {error && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label htmlFor="login-email" className="mb-2 block text-sm font-semibold text-slate-700">Email address</label>
+              <input id="login-email" type="email" name="email" autoComplete="email" required value={form.email} onChange={handleChange} className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-4 text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" placeholder="you@example.com" />
+            </div>
+            <div>
+              <label htmlFor="login-password" className="mb-2 block text-sm font-semibold text-slate-700">Password</label>
+              <input id="login-password" type="password" name="password" autoComplete="current-password" required value={form.password} onChange={handleChange} className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-4 text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100" placeholder="Enter your password" />
+            </div>
+            <button type="submit" disabled={loading} className="min-h-12 w-full rounded-lg bg-brand-600 px-4 font-semibold text-white transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-60">
+              {loading ? "Signing in..." : "Login"}
+            </button>
+          </form>
+
+          <GoogleButton onCredential={handleGoogle} />
+
+          <div className="mt-7 border-t border-slate-200 pt-6 text-center">
+            <p className="text-sm text-slate-600">New to BoardBuddy?{" "}<Link to="/register" className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">Create an account</Link></p>
+            <p className="mt-2 text-xs text-slate-500">Choose Landlord or Tenant when you register.</p>
           </div>
-          <button
-            disabled={loading}
-            className="w-full rounded-lg bg-brand-600 py-2.5 font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
-          >
-            {loading ? "Signing in..." : "Login"}
-          </button>
-        </form>
-
-        <GoogleButton onCredential={handleGoogle} />
-
-        <div className="mt-6 border-t border-gray-200 pt-5 text-center">
-          <p className="text-sm text-gray-600">
-            New to BoardBuddy?{" "}
-            <Link to="/register" className="font-semibold text-brand-700 hover:underline">Create an account</Link>
-          </p>
-          <p className="mt-1 text-xs text-gray-500">Choose Landlord or Tenant when you register.</p>
         </div>
       </div>
     </main>
