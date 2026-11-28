@@ -12,11 +12,15 @@
 
 body {
   margin: 0;
-  background-color: #f4f7fa;
+  background-color: #f8fafc;
   color: #1f2937;
   font-family: Inter, system-ui, Arial, sans-serif;
 }
 
 button {
   cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
 }

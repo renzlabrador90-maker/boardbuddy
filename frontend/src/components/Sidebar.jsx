@@ -1,21 +1,25 @@
 import { NavLink } from "react-router-dom";
 import {
-  LayoutDashboard, DoorOpen, Users, Receipt, Wallet,
-  Wrench, Megaphone, UserRound, LogOut, Building2, X,
+  Bell, Building2, DoorOpen, LayoutDashboard, LogOut, Receipt,
+  UserRound, Users, Wallet, Wrench, X,
 } from "lucide-react";
 import { useAuth } from "../context/useAuth";
 
-const both = ["landlord", "tenant"];
-
-const links = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: both },
-  { to: "/rooms", label: "Rooms", icon: DoorOpen, roles: ["landlord"] },
-  { to: "/tenants", label: "Tenants", icon: Users, roles: ["landlord"] },
-  { to: "/bills", label: "Bills", icon: Receipt, roles: both },
-  { to: "/payments", label: "Payments", icon: Wallet, roles: both },
-  { to: "/maintenance", label: "Maintenance", icon: Wrench, roles: both },
-  { to: "/announcements", label: "Announcements", icon: Megaphone, roles: both },
-  { to: "/profile", label: "Profile", icon: UserRound, roles: both },
+const groups = [
+  { title: "Overview", links: [{ to: "/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
+  { title: "Property", roles: ["landlord"], links: [
+    { to: "/rooms", label: "Rooms", icon: DoorOpen },
+    { to: "/tenants", label: "Tenants", icon: Users },
+  ] },
+  { title: "Finances", links: [
+    { to: "/bills", label: "Bills", icon: Receipt },
+    { to: "/payments", label: "Payments", icon: Wallet },
+  ] },
+  { title: "Services", links: [
+    { to: "/maintenance", label: "Maintenance", icon: Wrench },
+    { to: "/announcements", label: "Announcements", icon: Bell },
+  ] },
+  { title: "Account", links: [{ to: "/profile", label: "Profile", icon: UserRound }] },
 ];
 
 export default function Sidebar({ open, onClose }) {
@@ -23,49 +27,39 @@ export default function Sidebar({ open, onClose }) {
 
   return (
     <>
-      {open && (
-        <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={onClose} />
-      )}
-
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-brand-900 text-white transition-transform lg:static lg:translate-x-0 ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <div className="flex items-center justify-between px-6 py-5">
-          <div className="flex items-center gap-2 text-xl font-bold">
-            <Building2 size={24} /> BoardBuddy
+      {open && <button type="button" className="fixed inset-0 z-30 bg-slate-950/50 lg:hidden" onClick={onClose} aria-label="Close menu" />}
+      <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-[#0b2545] text-white shadow-xl transition-transform lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 lg:shadow-none ${open ? "translate-x-0" : "-translate-x-full"}`}>
+        <div className="flex items-center justify-between border-b border-white/10 px-5 py-5">
+          <div className="flex items-center gap-3">
+            <span className="rounded-xl bg-brand-600 p-2 text-white"><Building2 size={22} aria-hidden="true" /></span>
+            <div>
+              <p className="font-bold leading-tight tracking-tight">BoardBuddy</p>
+              <p className="mt-0.5 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-300">{user.role} portal</p>
+            </div>
           </div>
-          <button className="lg:hidden" onClick={onClose} aria-label="Close menu">
-            <X size={22} />
-          </button>
+          <button type="button" className="rounded-lg p-2 text-slate-200 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white lg:hidden" onClick={onClose} aria-label="Close menu"><X size={20} /></button>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3">
-          {links
-            .filter((link) => link.roles.includes(user.role))
-            .map(({ to, label, icon: Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-                    isActive ? "bg-brand-600 text-white" : "text-brand-100 hover:bg-brand-800"
-                  }`
-                }
-              >
-                <Icon size={19} /> {label}
-              </NavLink>
-            ))}
+        <nav aria-label="Main navigation" className="flex-1 space-y-5 overflow-y-auto px-3 py-6">
+          {groups.filter((group) => !group.roles || group.roles.includes(user.role)).map((group) => (
+            <div key={group.title}>
+              <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">{group.title}</p>
+              <div className="space-y-1">
+                {group.links.map(({ to, label, icon: Icon }) => (
+                  <NavLink key={to} to={to} onClick={onClose} className={({ isActive }) => `flex min-h-10 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${isActive ? "bg-brand-600 text-white" : "text-slate-200 hover:bg-white/10 hover:text-white"}`}>
+                    <Icon size={19} aria-hidden="true" /><span>{label}</span>
+                  </NavLink>
+                ))}
+              </div>
+            </div>
+          ))}
         </nav>
 
-        <button
-          onClick={logout}
-          className="m-3 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-brand-100 hover:bg-brand-800"
-        >
-          <LogOut size={19} /> Log out
-        </button>
+        <div className="border-t border-white/10 p-3">
+          <button type="button" onClick={logout} className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-200 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            <LogOut size={19} aria-hidden="true" />Log out
+          </button>
+        </div>
       </aside>
     </>
   );
