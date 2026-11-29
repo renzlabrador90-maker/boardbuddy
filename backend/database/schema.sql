@@ -153,3 +153,15 @@ CREATE TABLE IF NOT EXISTS maintenance_requests (
   INDEX idx_maintenance_assignment (assignment_id, created_at),
   FOREIGN KEY (assignment_id) REFERENCES room_assignments(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS announcements (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  landlord_id INT UNSIGNED NOT NULL,
+  title VARCHAR(150) NOT NULL,
+  body TEXT NOT NULL,
+  pinned BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_announcements_landlord (landlord_id, pinned, created_at),
+  FOREIGN KEY (landlord_id) REFERENCES users(id) ON DELETE RESTRICT
+) ENGINE=InnoDB;

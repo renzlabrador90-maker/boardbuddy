@@ -22,6 +22,7 @@ app.use("/api/auth", authRoutes);
 app.use('/api/connections', require('./routes/connections'));
 app.use('/api/finance', require('./routes/finance'));
 app.use('/api/maintenance', require('./routes/maintenance'));
+app.use('/api/announcements', require('./routes/announcements'));
 app.use("/api", require('./routes/property'));
 
 app.use((error, _req, res, _next) => {
