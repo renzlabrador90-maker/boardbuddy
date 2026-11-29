@@ -1,36 +1,18 @@
-import { Building2, Mail, UserRound } from "lucide-react";
-import { useAuth } from "../context/useAuth";
-import { EmptySection, PageHeader, SectionCard } from "../components/AppUI";
-
-export default function ProfilePage() {
-  const { user } = useAuth();
-  const isLandlord = user.role === "landlord";
-
-  return (
-    <div>
-      <PageHeader eyebrow="Account" title="My profile" description="View your BoardBuddy account and related details." />
-      <div className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-100 text-2xl font-bold text-brand-800" aria-hidden="true">
-          {user.full_name.charAt(0).toUpperCase()}
-        </span>
-        <div className="min-w-0">
-          <h2 className="text-xl font-bold text-slate-900">{user.full_name}</h2>
-          <p className="mt-1 flex items-center gap-2 break-all text-sm text-slate-600"><Mail size={16} aria-hidden="true" />{user.email}</p>
-          <span className="mt-3 inline-flex rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold capitalize text-brand-800">{user.role} account</span>
-        </div>
-      </div>
-      <div className="grid gap-5 xl:grid-cols-2">
-        <SectionCard title="Account information" description="Details from your BoardBuddy account.">
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Full name</dt><dd className="mt-2 break-words font-medium text-slate-900">{user.full_name}</dd></div>
-            <div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Account role</dt><dd className="mt-2 font-medium capitalize text-slate-900">{user.role}</dd></div>
-            <div className="rounded-xl bg-slate-50 p-4 sm:col-span-2"><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Email address</dt><dd className="mt-2 break-all font-medium text-slate-900">{user.email}</dd></div>
-          </dl>
-        </SectionCard>
-        <SectionCard title={isLandlord ? "Property details" : "Room & tenancy"} description={isLandlord ? "Your property information will appear here." : "Your room assignment and tenancy details will appear here."}>
-          <EmptySection icon={isLandlord ? Building2 : UserRound} title={isLandlord ? "No property details yet" : "No room details yet"} description="Details will appear here when they are added." />
-        </SectionCard>
-      </div>
-    </div>
-  );
+import TenantConnections from '../components/TenantConnections';
+import ProfileBanner from '../components/ProfileBanner';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../context/useAuth';
+import api from '../services/api';
+import { PageHeader, SectionCard, EmptySection } from '../components/AppUI';
+import { Field, PhotoInput, Notice, buttonClass, secondaryClass } from '../components/RecordForm';
+import { errorMessage, pesos } from '../services/records';
+export default function ProfilePage(){
+  const {user,refreshUser}=useAuth();
+  const [form,setForm]=useState(null),[tenancy,setTenancy]=useState({assignment:null,invitations:[]}),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
+  useEffect(()=>{Promise.all([api.get('/profile'),user.role==='tenant'?api.get('/tenancy'):Promise.resolve(null)]).then(([profile,room])=>{setForm({...profile.data,phone:profile.data.phone||''});if(room)setTenancy(room.data);}).catch(e=>setError(errorMessage(e))).finally(()=>setLoading(false));},[user.role]);
+  async function save(e){e.preventDefault();setBusy(true);setError('');setMessage('');try{await api.put('/profile',form);await refreshUser();setMessage('Profile saved.');}catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
+  async function respond(id,action){setBusy(true);setError('');setMessage('');try{await api.post('/invitations/'+id+'/respond',{action});setTenancy((await api.get('/tenancy')).data);setMessage('Invitation '+action+'.');}catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
+  const assignment=tenancy.assignment;
+  return <div><PageHeader eyebrow="Account" title="My profile" description="Update your details and profile photo." /><ProfileBanner user={user} /><Notice error={error} message={message}/>{loading?<p role="status">Loading profile…</p>:form && <div className="grid gap-6 xl:grid-cols-2"><SectionCard title="Account information" description={user.email+' · '+user.role}><form onSubmit={save}><fieldset disabled={busy} className="space-y-5"><PhotoInput label="Profile photo" value={form.photo} onChange={photo=>setForm({...form,photo})} onError={setError} disabled={busy}/><Field label="Full name" required maxLength={150} value={form.full_name} onChange={e=>setForm({...form,full_name:e.target.value})}/><Field label="Contact number" maxLength={30} value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/><button className={buttonClass}>{busy?'Saving…':'Save profile'}</button></fieldset></form></SectionCard>{user.role==='landlord'?<SectionCard title="Your boarding house" description="Manage your property details, photo, and house rules."><Link className={buttonClass} to="/property">View boarding house rules</Link></SectionCard>:<div className="space-y-6"><TenantConnections /><SectionCard title="Room & tenancy">{assignment?<div className="space-y-3 text-sm text-slate-600"><h3 className="text-lg font-semibold text-slate-900">{assignment.name} · Room {assignment.room_number}</h3><p>{assignment.address}</p><p>Contact: {assignment.phone || 'Not provided'}</p><p>Move-in: {assignment.move_in_date}</p><p>Monthly rent: {pesos(assignment.agreed_rent)}</p><h4 className="font-semibold text-slate-900">House rules</h4><p className="whitespace-pre-wrap">{assignment.house_rules || 'No house rules added yet.'}</p></div>:<EmptySection title="No room assigned yet" description="Ask your landlord to invite your account email, then accept the invitation below."/>}</SectionCard><SectionCard title="Room invitations">{!tenancy.invitations.length?<p className="text-sm text-slate-500">No pending invitations.</p>:tenancy.invitations.map(i=><div key={i.id} className="space-y-3 border-b border-slate-100 py-4"><p className="font-semibold">{i.name} · Room {i.room_number}</p><p className="text-sm text-slate-600">Move-in {i.move_in_date} · {pesos(i.agreed_rent)} / month</p><div className="flex gap-3"><button disabled={busy || !!assignment} className={buttonClass} onClick={()=>respond(i.id,'accepted')}>Accept</button><button disabled={busy} className={secondaryClass} onClick={()=>respond(i.id,'declined')}>Decline</button></div>{assignment && <p className="text-xs text-slate-500">You already have an active room. Contact your landlord before accepting another.</p>}</div>)}</SectionCard></div>}</div>}</div>;
 }

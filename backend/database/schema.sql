@@ -59,3 +59,83 @@ CREATE TABLE IF NOT EXISTS room_assignments (
     move_out_date IS NULL OR move_out_date >= move_in_date
   )
 ) ENGINE=InnoDB;
+
+-- Current property, profile, invitation, billing, and payment features.
+-- For existing databases, use npm run db:migrate. Existing records are preserved.
+CREATE TABLE IF NOT EXISTS properties (
+  landlord_id INT UNSIGNED PRIMARY KEY,
+  name VARCHAR(150) NOT NULL,
+  address VARCHAR(500) NOT NULL,
+  phone VARCHAR(30) NOT NULL DEFAULT '',
+  house_rules TEXT,
+  photo MEDIUMTEXT,
+  FOREIGN KEY (landlord_id) REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS user_profiles (
+  user_id INT UNSIGNED PRIMARY KEY,
+  photo MEDIUMTEXT,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS room_photos (
+  room_id INT UNSIGNED PRIMARY KEY,
+  photo MEDIUMTEXT,
+  FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS tenant_invitations (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  room_id INT UNSIGNED NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  move_in_date DATE NOT NULL,
+  agreed_rent DECIMAL(10,2) NOT NULL,
+  status ENUM('pending','accepted','declined','cancelled') NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (room_id) REFERENCES rooms(id),
+  INDEX (email, status)
+);
+CREATE TABLE IF NOT EXISTS assignment_details (
+  assignment_id INT UNSIGNED PRIMARY KEY,
+  agreed_rent DECIMAL(10,2) NOT NULL,
+  FOREIGN KEY (assignment_id) REFERENCES room_assignments(id)
+);
+CREATE TABLE IF NOT EXISTS property_join_codes (
+  landlord_id INT UNSIGNED PRIMARY KEY,
+  code CHAR(16) NOT NULL UNIQUE,
+  FOREIGN KEY (landlord_id) REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS property_join_requests (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  landlord_id INT UNSIGNED NOT NULL,
+  tenant_id INT UNSIGNED NOT NULL,
+  status ENUM('pending','approved','declined') NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_join_request (landlord_id,tenant_id),
+  FOREIGN KEY (landlord_id) REFERENCES users(id),
+  FOREIGN KEY (tenant_id) REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS bills (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  assignment_id INT UNSIGNED NOT NULL,
+  title VARCHAR(150) NOT NULL,
+  billing_period CHAR(7) NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  due_date DATE NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (assignment_id) REFERENCES room_assignments(id),
+  UNIQUE KEY uq_bill (assignment_id,billing_period,title),
+  CHECK (amount > 0)
+);
+CREATE TABLE IF NOT EXISTS payments (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  bill_id INT UNSIGNED NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  method ENUM('Cash','GCash','Bank Transfer') NOT NULL,
+  reference VARCHAR(150) NOT NULL DEFAULT '',
+  status ENUM('Pending','Paid','Rejected') NOT NULL DEFAULT 'Pending',
+  review_note VARCHAR(500) NOT NULL DEFAULT '',
+  submission_key CHAR(36) NOT NULL UNIQUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  reviewed_at TIMESTAMP NULL,
+  FOREIGN KEY (bill_id) REFERENCES bills(id),
+  CHECK (amount > 0)
+);

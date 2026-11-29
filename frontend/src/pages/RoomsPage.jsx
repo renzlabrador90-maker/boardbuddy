@@ -1,8 +1,15 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import api from '../services/api';
+import { PageHeader, SectionCard, EmptySection } from '../components/AppUI';
+import { Field, PhotoInput, Notice, buttonClass, secondaryClass } from '../components/RecordForm';
+import { errorMessage, pesos } from '../services/records';
+const blank={room_number:'',capacity:1,monthly_rent:'',photo:null};
 export default function RoomsPage() {
-  return (
-    <div>
-      <h1 className="text-2xl font-bold">Rooms</h1>
-      <p className="mt-2 text-gray-500">This page will be built next.</p>
-    </div>
-  );
+  const [rooms,setRooms]=useState([]),[form,setForm]=useState(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
+  async function load(){const {data}=await api.get('/rooms');setRooms(data);}
+  useEffect(()=>{api.get('/rooms').then(({data})=>setRooms(data)).catch(e=>setError(errorMessage(e))).finally(()=>setLoading(false));},[]);
+  async function save(e){e.preventDefault();setBusy(true);setError('');setMessage('');try {await api[form.id?'put':'post']('/rooms'+(form.id?'/'+form.id:''),form);setForm(null);await load();setMessage('Room saved.');}catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
+  const change=(key,value)=>setForm(f=>({...f,[key]:value}));
+  return <div><PageHeader eyebrow="Property" title="Rooms" description="Manage rent, capacity, photos, and available spaces." /><div className="mb-5 flex flex-wrap items-center gap-4"><button className={buttonClass} onClick={()=>setForm({...blank})} disabled={busy}>Add room</button><Link to="/property" className="text-sm font-semibold text-brand-700 underline">Boarding house settings</Link></div><Notice error={error} message={message} />{form && <div className="mb-6"><SectionCard title={form.id?'Edit room':'Add a room'}><form onSubmit={save}><fieldset disabled={busy} className="grid gap-5 sm:grid-cols-3"><Field label="Room number or name" required maxLength={30} value={form.room_number} onChange={e=>change('room_number',e.target.value)} /><Field label="Capacity (tenants)" type="number" min="1" max="255" required value={form.capacity} onChange={e=>change('capacity',e.target.value)} /><Field label="Monthly rent (PHP)" type="number" min="0" max="99999999.99" step="0.01" required value={form.monthly_rent} onChange={e=>change('monthly_rent',e.target.value)} /><PhotoInput label="Room photo" value={form.photo} onChange={v=>change('photo',v)} onError={setError} disabled={busy} /><div className="flex gap-3 sm:col-span-3"><button className={buttonClass}>{busy?'Saving…':'Save room'}</button><button type="button" className={secondaryClass} onClick={()=>setForm(null)}>Cancel</button></div></fieldset></form></SectionCard></div>}{loading?<p role="status">Loading rooms…</p>:rooms.length===0?<EmptySection title="No rooms added yet" description="Save your boarding house settings, then add your first room." />:<div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{rooms.map(room=><SectionCard key={room.id} title={'Room '+room.room_number} action={<button className={secondaryClass} disabled={busy} onClick={()=>{setForm(room);window.scrollTo({top:0,behavior:'smooth'});}}>Edit</button>}>{room.photo && <img src={room.photo} alt={'Room '+room.room_number} className="mb-4 h-44 w-full rounded-xl object-cover" />}<p className="text-2xl font-bold text-slate-900">{pesos(room.monthly_rent)}<span className="ml-1 text-xs font-normal text-slate-500">/ month</span></p><p className="mt-3 text-sm text-slate-600">{room.occupied} of {room.capacity} spaces occupied</p><p className="mt-2 text-sm font-semibold text-brand-700">{room.occupied>=room.capacity?'Full':(room.capacity-room.occupied)+' spaces available'}</p></SectionCard>)}</div>}</div>;
 }

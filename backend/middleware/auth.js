@@ -10,7 +10,7 @@ async function requireAuth(req, res, next) {
   try {
     payload = jwt.verify(match[1], process.env.JWT_SECRET, {
       algorithms: ["HS256"],
-      issuer: "boardbuddy",
+      issuer: "boardbuddy-records-v2",
     });
   } catch {
     return res.status(401).json({ message: "Your session is invalid or expired. Please sign in again." });

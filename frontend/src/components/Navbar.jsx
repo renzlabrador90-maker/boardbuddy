@@ -3,6 +3,8 @@ import { useLocation } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 
 const titles = {
+  'my-room': 'My room',
+  property: "Boarding house",
   dashboard: "Dashboard", rooms: "Rooms", tenants: "Tenants", bills: "Bills",
   payments: "Payments", maintenance: "Maintenance", announcements: "Announcements", profile: "Profile",
 };
@@ -22,7 +24,7 @@ export default function Navbar({ onMenu }) {
           <p className="max-w-40 truncate text-sm font-semibold text-slate-900">{user.full_name}</p>
           <p className="text-xs capitalize text-slate-500">{user.role}</p>
         </div>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-800" aria-hidden="true">{user.full_name.charAt(0).toUpperCase()}</span>
+        {user.photo ? <img src={user.photo} alt="Your profile" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-800" aria-hidden="true">{user.full_name.charAt(0).toUpperCase()}</span>}
       </div>
     </header>
   );

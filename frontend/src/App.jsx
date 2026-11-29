@@ -9,12 +9,14 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import DashboardPage from "./pages/DashboardPage";
 import RoomsPage from "./pages/RoomsPage";
+import MyRoomPage from "./pages/MyRoomPage";
 import TenantsPage from "./pages/TenantsPage";
 import BillsPage from "./pages/BillsPage";
 import PaymentsPage from "./pages/PaymentsPage";
 import MaintenancePage from "./pages/MaintenancePage";
 import AnnouncementsPage from "./pages/AnnouncementsPage";
 import ProfilePage from "./pages/ProfilePage";
+import PropertyPage from "./pages/PropertyPage";
 
 // Sidebar + top bar wrapped around every signed-in page.
 function AppLayout() {
@@ -49,7 +51,9 @@ export default function App() {
             }
           >
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/property" element={<ProtectedRoute roles={["landlord"]}><PropertyPage /></ProtectedRoute>} />
             <Route path="/rooms" element={<ProtectedRoute roles={["landlord"]}><RoomsPage /></ProtectedRoute>} />
+            <Route path="/my-room" element={<ProtectedRoute roles={["tenant"]}><MyRoomPage /></ProtectedRoute>} />
             <Route path="/tenants" element={<ProtectedRoute roles={["landlord"]}><TenantsPage /></ProtectedRoute>} />
             <Route path="/bills" element={<BillsPage />} />
             <Route path="/payments" element={<PaymentsPage />} />

@@ -24,7 +24,7 @@ function publicUser(user) {
 function makeToken(userId) {
   return jwt.sign({}, process.env.JWT_SECRET, {
     algorithm: "HS256",
-    issuer: "boardbuddy",
+    issuer: "boardbuddy-records-v2",
     subject: String(userId),
     expiresIn: "1d",
   });
@@ -156,8 +156,9 @@ router.post("/google", async (req, res) => {
   res.status(201).json({ token: makeToken(user.id), user });
 });
 
-router.get("/me", requireAuth, (req, res) => {
-  res.json({ user: req.user });
+router.get("/me", requireAuth, async (req, res) => {
+  const [profiles] = await pool.execute('SELECT photo FROM user_profiles WHERE user_id=?', [req.user.id]);
+  res.json({ user: { ...req.user, photo: profiles[0]?.photo || null } });
 });
 
 module.exports = router;

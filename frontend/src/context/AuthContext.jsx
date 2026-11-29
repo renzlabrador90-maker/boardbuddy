@@ -31,22 +31,23 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  function saveSession({ token, user }) {
+  async function saveSession({ token, user }) {
     localStorage.setItem("bb_token", token);
     setUser(user);
     setCheckingSession(false);
+    try { setUser(await currentUserRequest()); } catch { /* The profile can be refreshed later. */ }
   }
 
   async function login(credentials) {
-    saveSession(await loginRequest(credentials));
+    await saveSession(await loginRequest(credentials));
   }
 
   async function register(details) {
-    saveSession(await registerRequest(details));
+    await saveSession(await registerRequest(details));
   }
 
   async function googleSignIn(credential, role) {
-    saveSession(await googleSignInRequest(credential, role));
+    await saveSession(await googleSignInRequest(credential, role));
   }
 
   function logout() {
@@ -55,7 +56,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, checkingSession, login, register, googleSignIn, logout }}>
+    <AuthContext.Provider value={{ user, checkingSession, login, register, googleSignIn, logout, refreshUser: async () => setUser(await currentUserRequest()) }}>
       {checkingSession ? (
         <div className="flex min-h-screen items-center justify-center text-gray-500">
           Checking session...

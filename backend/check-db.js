@@ -7,17 +7,17 @@ async function checkDatabase() {
     const [databaseRows] = await pool.query("SELECT DATABASE() AS database_name");
     const [tableRows] = await pool.query(
       "SELECT table_name FROM information_schema.tables " +
-        "WHERE table_schema = DATABASE() AND table_name IN ('users', 'rooms', 'room_assignments')"
+        "WHERE table_schema = DATABASE() AND table_name IN ('users', 'rooms', 'room_assignments', 'properties', 'user_profiles', 'room_photos', 'tenant_invitations', 'assignment_details', 'property_join_codes', 'property_join_requests', 'bills', 'payments')"
     );
 
     const found = new Set(tableRows.map((row) => row.TABLE_NAME || row.table_name));
-    const missing = ["users", "rooms", "room_assignments"].filter(
+    const missing = ["users", "rooms", "room_assignments", "properties", "user_profiles", "room_photos", "tenant_invitations", "assignment_details", "property_join_codes", "property_join_requests", "bills", "payments"].filter(
       (name) => !found.has(name)
     );
 
     console.log(`Connected to MySQL database: ${databaseRows[0].database_name}`);
     if (missing.length > 0) {
-      throw new Error(`Missing tables: ${missing.join(", ")}. Run database/schema.sql in MySQL Workbench.`);
+      throw new Error(`Missing tables: ${missing.join(", ")}. Run database/schema.sql for a new database, then npm run db:migrate.`);
     }
     console.log("BoardBuddy tables are ready.");
   } catch (error) {

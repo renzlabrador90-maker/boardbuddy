@@ -8,8 +8,12 @@ import { useAuth } from "../context/useAuth";
 const groups = [
   { title: "Overview", links: [{ to: "/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
   { title: "Property", roles: ["landlord"], links: [
+    { to: "/property", label: "Boarding house", icon: Building2 },
     { to: "/rooms", label: "Rooms", icon: DoorOpen },
     { to: "/tenants", label: "Tenants", icon: Users },
+  ] },
+  { title: "My home", roles: ["tenant"], links: [
+    { to: "/my-room", label: "My room", icon: DoorOpen },
   ] },
   { title: "Finances", links: [
     { to: "/bills", label: "Bills", icon: Receipt },

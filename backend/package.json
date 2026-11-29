@@ -5,7 +5,10 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "db:check": "node check-db.js"
+    "db:check": "node check-db.js",
+    "db:migrate": "node migrate.js",
+    "db:audit": "node audit-db.js",
+    "test": "node test-property.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
