@@ -1,6 +1,6 @@
 # BoardBuddy database
 
-I use `schema.sql` to create a new BoardBuddy database. It includes the tables for the features I have finished: accounts, profiles, boarding houses, rooms, assignments, invitations, join requests, bills, and payments.
+I use `schema.sql` to create a new BoardBuddy database. It includes the tables for the features I have finished: accounts, profiles, boarding houses, rooms, assignments, invitations, join requests, bills, payments, and maintenance requests.
 
 For an existing database, I run `npm run db:migrate` from the backend folder. This adds missing feature tables without deleting my records. It does not automatically change existing column definitions. The older `add_google_signin.sql` is only for databases created before Google sign-in was added.
 
@@ -16,4 +16,4 @@ I run `npm run db:audit` to check IDs, table links, account roles, and room capa
 
 I use only the configured BoardBuddy database. `npm test` skips write tests by default. The explicit command `npm test -- --allow-test-records` creates and removes temporary records in that database and advances its ID counters. I use the read-only audit for normal checks.
 
-Maintenance and announcement pages still need their backend features and database migrations.
+I added maintenance requests to my existing database with `npm run db:migrate`. Announcements still need backend work.

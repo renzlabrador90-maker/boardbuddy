@@ -2,6 +2,9 @@
 
 ## 2026-11-29
 
+- I added maintenance requests with tenant submission and landlord status updates.
+- I added the maintenance table and checked the database, API lists, frontend lint, and build.
+
 - I updated the main SQL schema to include all completed database features.
 - I checked the live IDs and all 13 foreign-key links. No broken links, duplicate active assignments, or overfilled rooms were found.
 - I tested the SQL schema and features with temporary accounts. I later removed the empty test database.

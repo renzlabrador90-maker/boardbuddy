@@ -13,7 +13,7 @@ I can now save boarding house details, add and edit rooms, invite tenants, and r
 
 Bills and payments now save real records. Landlords create bills and review payment submissions. Tenants can record Cash, GCash, or bank transfer payments, including partial payments. BoardBuddy records payments but does not transfer money. Only confirmed payments reduce the bill balance.
 
-Maintenance and announcements still need backend features. Each landlord account manages one boarding house for now.
+Tenants can send maintenance requests, and landlords can update their status. Announcements still need backend features. Each landlord account manages one boarding house for now.
 
 ## Tools I use
 
