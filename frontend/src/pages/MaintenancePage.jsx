@@ -1,16 +1,22 @@
 import { useEffect, useState } from 'react';
-import { CircleCheck, Clock3, ClipboardList, RefreshCw, Send, Wrench } from 'lucide-react';
+import { CircleCheck, Clock3, ClipboardList, DoorOpen, RefreshCw, Send, ShieldCheck, Wrench } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/useAuth';
-import { EmptySection, PageHeader, SectionCard } from '../components/AppUI';
-import { Field, Notice, buttonClass, inputClass, secondaryClass } from '../components/RecordForm';
+import { EmptySection, PageHeader } from '../components/AppUI';
+import { Field, Notice, secondaryClass } from '../components/RecordForm';
 import StatusBadge from '../components/StatusBadge';
 import { errorMessage } from '../services/records';
 
 const categories = ['Plumbing', 'Electrical', 'Furniture', 'Appliance', 'Other'];
 const statuses = ['All', 'Pending', 'In Progress', 'Completed'];
 const blankForm = { title: '', category: 'Plumbing', urgency: 'Normal', description: '' };
-const countStyles = ['from-[#e5effb] to-[#f5f9fe] text-[#17466a]', 'from-[#e1f2f4] to-[#f3fafb] text-[#0b5c6b]', 'from-[#def4eb] to-[#f3fbf6] text-brand-800'];
+const countStyles = [
+  { card: 'border-[#172b48] bg-gradient-to-br from-[#111e35] to-[#1b304e] text-white', badge: 'bg-amber-400/15 text-amber-100', icon: 'bg-white/10 text-slate-100' },
+  { card: 'border-[#12695f] bg-gradient-to-br from-[#0b7669] to-[#105d5c] text-white', badge: 'bg-white/15 text-white', icon: 'bg-white/10 text-white' },
+  { card: 'border-brand-100 bg-gradient-to-br from-[#e9f8f5] to-white text-[#174a50]', badge: 'bg-brand-100 text-brand-800', icon: 'bg-brand-700 text-white' },
+];
+const formInputClass = 'mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-slate-900 outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-100';
+const requestBorders = { Pending: 'border-l-amber-400', 'In Progress': 'border-l-sky-500', Completed: 'border-l-brand-600' };
 const dateLabel = value => new Date(value).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
 
 export default function MaintenancePage() {
@@ -57,26 +63,38 @@ export default function MaintenancePage() {
 
   const visible = requests.filter(request => filter === 'All' || request.status === filter);
   return <div className="space-y-6">
-    <div className="flex flex-wrap items-start justify-between gap-3"><PageHeader eyebrow="Services" title="Maintenance" description={landlord ? 'Review repair requests from tenants and update their progress.' : 'Report room issues and follow the progress of your requests.'} /><button type="button" className={secondaryClass} disabled={loading || busy || busyId !== null} onClick={() => { setError(''); setLoading(true); setAttempt(n => n + 1); }}><RefreshCw size={16} className="mr-2 inline" aria-hidden="true" />Refresh</button></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><PageHeader eyebrow="Services" title="Maintenance" description={landlord ? 'Review repair requests from tenants and update their progress.' : 'Report room issues and follow the progress of your requests.'} /><button type="button" className={`${secondaryClass} inline-flex items-center gap-2 bg-white`} disabled={loading || busy || busyId !== null} onClick={() => { setError(''); setLoading(true); setAttempt(n => n + 1); }}><RefreshCw size={16} aria-hidden="true" />Refresh</button></div>
     <Notice error={error} message={message} />
-    <div className="grid gap-4 sm:grid-cols-3">{[{ label: 'Pending', icon: ClipboardList }, { label: 'In Progress', icon: Clock3 }, { label: 'Completed', icon: CircleCheck }].map(({ label, icon: Icon }, index) => <div key={label} className={`rounded-2xl border border-white bg-gradient-to-br p-5 shadow-sm ${countStyles[index]}`}><div className="flex items-start justify-between gap-3"><p className="text-sm font-semibold">{label}</p><Icon size={22} aria-hidden="true" /></div><p className="mt-3 text-3xl font-bold">{loading ? '—' : requests.filter(request => request.status === label).length}</p><p className="mt-1 text-xs opacity-80">{label === 'Pending' ? 'Waiting for review' : label === 'In Progress' ? 'Work being handled' : 'Finished requests'}</p></div>)}</div>
-    {!landlord && <SectionCard title="Send a maintenance request" description="Tell your landlord what needs fixing in your room.">
-      {!assignment ? <p className="mb-4 rounded-xl bg-sky-50 p-4 text-sm text-sky-900">You need an assigned room before you can send a request. Your earlier requests will still appear below.</p> : <p className="mb-4 text-sm text-slate-600">Your request will go to the landlord of Room {assignment.room_number}.</p>}
-      <form onSubmit={submit}><fieldset disabled={loading || busy || !assignment} className="grid gap-4 sm:grid-cols-2">
-        <Field label="Issue title" required maxLength={150} placeholder="Example: Leaking faucet" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
-        <label className="block text-sm font-medium text-slate-700">Issue type<select className={inputClass} value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
-        <label className="block text-sm font-medium text-slate-700">Urgency<select className={inputClass} value={form.urgency} onChange={e => setForm({ ...form, urgency: e.target.value })}><option>Normal</option><option>Urgent</option></select></label>
-        <label className="block text-sm font-medium text-slate-700 sm:col-span-2">What happened?<textarea required maxLength={5000} rows={4} placeholder="Describe the problem and where it is in your room." className={inputClass} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></label>
-        <div className="sm:col-span-2"><button className={buttonClass}><Send size={16} className="mr-2 inline" aria-hidden="true" />{busy ? 'Sending…' : 'Send request'}</button></div>
-      </fieldset></form>
-    </SectionCard>}
-    <SectionCard title={landlord ? 'Tenant requests' : 'My requests'} description={landlord ? 'Requests from tenants in your boarding house.' : 'Your submitted issues and their latest status.'} action={<label className="text-sm font-medium text-slate-700">Status<select className={inputClass} value={filter} onChange={e => setFilter(e.target.value)}>{statuses.map(status => <option key={status}>{status}</option>)}</select></label>}>
-      {loading ? <p role="status" className="text-sm text-slate-500">Loading maintenance requests…</p> : !visible.length ? <EmptySection icon={Wrench} title={requests.length ? 'No matching requests' : 'No requests yet'} description={requests.length ? 'Choose another status to see more requests.' : landlord ? 'Tenant requests will appear here after they are sent.' : 'Your requests will appear here after you send one.'} /> : <div className="grid gap-4 lg:grid-cols-2">{visible.map(request => <article key={request.id} className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-[#f7fbfc] p-5 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wide text-brand-700">{request.category} · Room {request.room_number}</p><h3 className="mt-2 break-words text-lg font-bold text-slate-900">{request.title}</h3></div><StatusBadge status={request.status} /></div>
+    <section aria-label="Maintenance request status" className="grid gap-4 sm:grid-cols-3">{[{ label: 'Pending', icon: ClipboardList, note: 'Waiting for review' }, { label: 'In Progress', icon: Clock3, note: 'Work being handled' }, { label: 'Completed', icon: CircleCheck, note: 'Finished requests' }].map(({ label, icon: Icon, note }, index) => {
+      const count = requests.filter(request => request.status === label).length;
+      const tone = countStyles[index];
+      return <div key={label} className={`relative min-h-36 overflow-hidden rounded-2xl border bg-gradient-to-br p-5 shadow-[0_10px_25px_rgba(15,35,55,0.09)] ${tone.card}`}>
+        <div className="relative flex items-start justify-between gap-3"><span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${tone.badge}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{label}</span><span className={`rounded-xl p-2.5 ${tone.icon}`}><Icon size={19} aria-hidden="true" /></span></div>
+        <div className="relative mt-3 flex items-end gap-2"><strong className="text-3xl font-bold leading-none">{loading ? '—' : count}</strong><span className="pb-0.5 text-xs font-medium opacity-80">{label === 'Pending' ? count === 1 ? 'request' : 'requests' : label === 'In Progress' ? 'active' : 'resolved'}</span></div>
+        <p className="relative mt-1 text-xs opacity-80">{note}</p>
+      </div>;
+    })}</section>
+    {!landlord && <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_10px_30px_rgba(16,55,68,0.07)]" aria-labelledby="maintenance-form-title">
+      <div className="h-1 bg-gradient-to-r from-brand-500 via-brand-700 to-[#0b2545]" />
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-5 py-5 sm:px-6"><div className="flex items-center gap-3"><span className="rounded-xl bg-brand-50 p-2.5 text-brand-700"><Wrench size={21} aria-hidden="true" /></span><div><h2 id="maintenance-form-title" className="text-lg font-bold text-slate-900">Send a maintenance request</h2><p className="mt-0.5 text-sm text-slate-600">Tell your landlord what needs fixing in your room.</p></div></div>{assignment && <span className="inline-flex items-center gap-2 rounded-xl bg-brand-50 px-3 py-2 text-xs font-medium text-brand-900"><DoorOpen size={15} aria-hidden="true" />Your request will go to the landlord of Room {assignment.room_number}.</span>}</div>
+      <div className="p-5 sm:p-6">{!assignment && <p className="mb-5 rounded-xl bg-sky-50 p-4 text-sm text-sky-900">You need an assigned room before you can send a request. Your earlier requests will still appear below.</p>}
+      <form onSubmit={submit}><fieldset disabled={loading || busy || !assignment} className="grid gap-5 sm:grid-cols-2">
+        <Field label="Issue title" className={formInputClass} required maxLength={150} placeholder="Example: Leaking faucet" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
+        <label className="block text-sm font-medium text-slate-700">Issue type<select className={formInputClass} value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
+        <label className="block text-sm font-medium text-slate-700">Urgency<select className={formInputClass} value={form.urgency} onChange={e => setForm({ ...form, urgency: e.target.value })}><option>Normal</option><option>Urgent</option></select></label>
+        <label className="block text-sm font-medium text-slate-700 sm:col-span-2">What happened?<span className="float-right text-xs font-normal text-slate-500">Be as specific as possible</span><textarea required maxLength={5000} rows={4} placeholder="Describe the problem and where it is in your room." className={formInputClass} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></label>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5 sm:col-span-2"><button className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50"><Send size={16} aria-hidden="true" />{busy ? 'Sending…' : 'Send request'}</button><span className="inline-flex items-center gap-2 text-xs text-slate-500"><ShieldCheck size={15} className="text-brand-700" aria-hidden="true" />Sent to your property landlord</span></div>
+      </fieldset></form></div>
+    </section>}
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_10px_30px_rgba(16,55,68,0.07)]" aria-labelledby="maintenance-list-title">
+      <div className="h-1 bg-gradient-to-r from-[#0b2545] via-[#0d655e] to-brand-500" />
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-5 py-5 sm:px-6"><div className="flex items-center gap-3"><span className="rounded-xl bg-brand-50 p-2.5 text-brand-700"><ClipboardList size={21} aria-hidden="true" /></span><div><h2 id="maintenance-list-title" className="text-lg font-bold text-slate-900">{landlord ? 'Tenant requests' : 'My requests'}</h2><p className="mt-0.5 text-sm text-slate-600">{landlord ? 'Requests from tenants in your boarding house.' : 'Your submitted issues and their latest status.'}</p></div></div><label className="text-xs font-bold uppercase tracking-wide text-slate-600">Status<select className={`${formInputClass} min-w-36 bg-white text-sm font-medium normal-case tracking-normal`} value={filter} onChange={e => setFilter(e.target.value)}>{statuses.map(status => <option key={status}>{status}</option>)}</select></label></div>
+      <div className="p-5 sm:p-6">{loading ? <p role="status" className="text-sm text-slate-500">Loading maintenance requests…</p> : !visible.length ? <EmptySection icon={Wrench} title={requests.length ? 'No matching requests' : 'No requests yet'} description={requests.length ? 'Choose another status to see more requests.' : landlord ? 'Tenant requests will appear here after they are sent.' : 'Your requests will appear here after you send one.'} /> : <div className="grid gap-4 lg:grid-cols-2">{visible.map(request => <article key={request.id} className={`rounded-xl border border-l-4 border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md ${requestBorders[request.status] || 'border-l-slate-300'}`}>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-[0.08em] text-brand-700">{request.category} · Room {request.room_number}</p><h3 className="mt-2 break-words text-lg font-bold text-slate-900">{request.title}</h3></div><StatusBadge status={request.status} /></div>
         <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{request.description}</p>
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-xs text-slate-600"><span>{landlord ? `${request.tenant_name} · ` : ''}Sent {dateLabel(request.created_at)}</span><span className={request.urgency === 'Urgent' ? 'font-bold text-red-700' : 'font-medium text-slate-600'}>{request.urgency} priority</span></div>
-        {landlord && <label className="mt-4 block text-sm font-medium text-slate-700">Update status<select aria-label={`Status for ${request.title}`} disabled={busyId !== null} className={inputClass} value={request.status} onChange={e => changeStatus(request.id, e.target.value)}>{statuses.slice(1).map(status => <option key={status}>{status}</option>)}</select></label>}
-      </article>)}</div>}
-    </SectionCard>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-xs text-slate-600"><span>{landlord ? `${request.tenant_name} · ` : ''}Sent {dateLabel(request.created_at)}</span><span className={`rounded-full px-2.5 py-1 font-semibold ${request.urgency === 'Urgent' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'}`}>{request.urgency} priority</span></div>
+        {landlord && <label className="mt-4 block text-sm font-medium text-slate-700">Update status<select aria-label={`Status for ${request.title}`} disabled={busyId !== null} className={formInputClass} value={request.status} onChange={e => changeStatus(request.id, e.target.value)}>{statuses.slice(1).map(status => <option key={status}>{status}</option>)}</select></label>}
+      </article>)}</div>}</div>
+    </section>
   </div>;
 }
