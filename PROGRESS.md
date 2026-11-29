@@ -5,6 +5,9 @@ Updated: 2026-11-29
 ## What I finished
 
 - I added maintenance requests. Tenants can report room issues, and landlords can mark them Pending, In Progress, or Completed.
+- I added announcements. Landlords can post and pin notices for their current tenants.
+
+- I updated the dashboard with live property and finance cards, a room capacity chart, and billing alerts.
 
 - I updated the SQL schema and added a read-only database audit.
 - I backed up and renumbered the current records and their related IDs. I removed the empty test database.
@@ -31,8 +34,9 @@ Updated: 2026-11-29
 
 ## What I tested
 
-- I added the maintenance table to my existing database and checked that both account roles can load requests.
-- Frontend lint and build checks passed for the Maintenance page.
+- I added the two tables to my existing database and checked that BoardBuddy can connect to them.
+- I checked that the Maintenance and Announcements lists load for landlord and tenant accounts.
+- Frontend lint and build checks passed for the Maintenance and Announcements pages.
 
 - Frontend lint and build checks passed on 2026-11-29.
 - The database audit found no broken table links after I renumbered the current records.
@@ -46,7 +50,7 @@ Updated: 2026-11-29
 
 ## Current state
 
-- Boarding house settings, rooms, tenants, profiles, bills, payments, and maintenance requests now save real records. Announcements still need backend features.
+- Boarding house settings, rooms, tenants, profiles, bills, payments, maintenance requests, and announcements now save real records.
 - Payment submissions need landlord confirmation. BoardBuddy does not transfer money through GCash or a bank.
 - Invitations appear inside BoardBuddy and do not send emails. Each landlord account manages one boarding house.
 - Google sign-in needs a live check after the Google client ID is set up.

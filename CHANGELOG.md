@@ -2,8 +2,13 @@
 
 ## 2026-11-29
 
-- I added maintenance requests with tenant submission and landlord status updates.
-- I added the maintenance table and checked the database, API lists, frontend lint, and build.
+- I added real maintenance requests with tenant submission and landlord status updates.
+- I added landlord announcements with pinned notices that current tenants can read.
+- I added the database tables and ran the migration. The database check, frontend lint, and build passed.
+
+- I updated the dashboard with live room, tenant, bill, and payment figures.
+- I added a room capacity chart and alerts for overdue bills, bills due soon, and pending payments.
+- I added a Refresh button. Frontend lint and build passed.
 
 - I updated the main SQL schema to include all completed database features.
 - I checked the live IDs and all 13 foreign-key links. No broken links, duplicate active assignments, or overfilled rooms were found.
@@ -17,7 +22,7 @@
 - I added bills with due dates, balances, paid totals, and due-soon or overdue warnings.
 - I added Cash, GCash, and bank transfer payment submissions with landlord confirmation or rejection.
 - I added partial payments and checks for duplicate submissions and overpayments.
-- I connected the dashboard to confirmed payments, unpaid bills, and recent transactions.
+- I connected the dashboard to confirmed payments and unpaid bills.
 - I tested billing access, balances, payment reviews, and frontend lint and build. The checks passed.
 
 - I added a My room page for tenants with their room photo, agreed rent, capacity, move-in date, property details, and house rules.

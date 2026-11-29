@@ -7,13 +7,13 @@ BoardBuddy is my web project for managing a boarding house. I am building it for
 - I added real email registration and login for Landlord and Tenant accounts.
 - I connected the backend to MySQL and created the first tables for users, rooms, and room assignments.
 - I added a Google sign-in option. The button appears when I set a Google client ID.
-- I updated the frontend layout and login page. The dashboard and feature pages show empty states instead of made-up records.
+- I updated the frontend layout and login page. The dashboard and feature pages show saved records, with empty states when there are no records yet.
 
 I can now save boarding house details, add and edit rooms, invite tenants, and record move-outs. Tenants accept room invitations from their Profile page. I can also update my name, contact number, and profile photo. Room availability and dashboard room figures use saved records.
 
 Bills and payments now save real records. Landlords create bills and review payment submissions. Tenants can record Cash, GCash, or bank transfer payments, including partial payments. BoardBuddy records payments but does not transfer money. Only confirmed payments reduce the bill balance.
 
-Tenants can send maintenance requests, and landlords can update their status. Announcements still need backend features. Each landlord account manages one boarding house for now.
+Tenants can send maintenance requests, and landlords can update their status. Landlords can also post and pin announcements for their current tenants. Each landlord account manages one boarding house for now.
 
 ## Tools I use
 
