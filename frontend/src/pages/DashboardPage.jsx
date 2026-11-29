@@ -1,84 +1,136 @@
-import { Bell, CreditCard, DoorOpen, Receipt, Wallet, Wrench } from "lucide-react";
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Bell, Building2, CalendarDays, CreditCard, DoorOpen, Receipt, RefreshCw, Users, Wallet, Wrench } from 'lucide-react';
 import api from '../services/api';
+import { useAuth } from '../context/useAuth';
+import { EmptySection, SectionCard } from '../components/AppUI';
 import { Notice } from '../components/RecordForm';
 import { errorMessage, pesos } from '../services/records';
-import StatusBadge from '../components/StatusBadge';
-import { useAuth } from "../context/useAuth";
-import { EmptySection, MetricCard, PageHeader, QuickLink, SectionCard } from "../components/AppUI";
+
+const cardTones = {
+  teal: 'border-t-brand-600 bg-gradient-to-br from-[#c7eee6] to-[#e7f8f3] text-brand-900',
+  blue: 'border-t-[#3b7ca3] bg-gradient-to-br from-[#d4eafb] to-[#ecf5fc] text-[#153a56]',
+  ocean: 'border-t-[#178693] bg-gradient-to-br from-[#c9edf0] to-[#e9f8f8] text-[#124b55]',
+  violet: 'border-t-[#607ba1] bg-gradient-to-br from-[#dce7f5] to-[#f0f5fb] text-[#263f60]',
+};
+
+const iconTones = {
+  teal: 'bg-white/70 text-brand-700',
+  blue: 'bg-white/70 text-[#29658a]',
+  ocean: 'bg-white/70 text-[#147685]',
+  violet: 'bg-white/70 text-[#496991]',
+};
+
+const linkTones = {
+  teal: 'from-[#d9f3eb] via-white to-white',
+  blue: 'from-[#e0eef9] via-white to-white',
+  ocean: 'from-[#d9f1f3] via-white to-white',
+  violet: 'from-[#e7edf8] via-white to-white',
+};
+
+const linkIconTones = {
+  teal: 'from-brand-600 to-brand-800',
+  blue: 'from-[#3b7ca3] to-[#17466a]',
+  ocean: 'from-[#178693] to-[#0b5265]',
+  violet: 'from-[#607ba1] to-[#365b75]',
+};
+
+function DashboardMetric({ to, tone, icon: Icon, label, value, hint, status, photo }) {
+  const Card = to ? Link : 'div';
+  return <Card {...(to ? { to } : {})} className={`group flex min-h-44 flex-col rounded-2xl border border-x-white/80 border-b-white/80 border-t-4 p-5 shadow-[0_8px_24px_rgba(16,55,68,0.09)] ${to ? 'transition duration-200 hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(16,55,68,0.16)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700' : ''} ${cardTones[tone]}`}>
+    <div className="flex items-start justify-between gap-3"><p className="text-xs font-bold uppercase tracking-[0.08em]">{label}</p>{photo ? <img src={photo} alt={`Room ${value}`} className="h-20 w-24 shrink-0 rounded-xl border-2 border-white/80 object-cover shadow-sm" /> : <span className={`rounded-xl p-2.5 shadow-sm ${iconTones[tone]}`}><Icon size={20} aria-hidden="true" /></span>}</div>
+    <div className="mt-3 flex flex-wrap items-center gap-2"><p className="break-words text-3xl font-bold tracking-tight" aria-label={`${label}: ${value ?? 'no data yet'}`}>{value ?? '—'}</p>{status && <span className="rounded-full border border-current/15 bg-white/65 px-2.5 py-1 text-[11px] font-semibold">{status}</span>}</div>
+    <div className="mt-auto flex items-end justify-between gap-3 border-t border-current/10 pt-3"><p className="text-xs leading-5 opacity-80">{hint}</p>{to && <ArrowRight size={18} className="shrink-0 transition group-hover:translate-x-1" aria-hidden="true" />}</div>
+  </Card>;
+}
+
+function DashboardLink({ to, tone, icon: Icon, title, description }) {
+  return <Link to={to} className={`group flex min-h-24 items-center gap-3 rounded-2xl border border-white bg-gradient-to-r p-4 text-slate-900 shadow-[0_6px_20px_rgba(16,55,68,0.08)] transition duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-[0_12px_25px_rgba(16,55,68,0.14)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${linkTones[tone]}`}>
+    <span className={`rounded-xl bg-gradient-to-br p-3 text-white shadow-sm ${linkIconTones[tone]}`}><Icon size={21} aria-hidden="true" /></span>
+    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{title}</span><span className="mt-0.5 block text-xs leading-5 text-slate-600">{description}</span></span>
+    <ArrowRight size={18} className="shrink-0 text-brand-700 transition group-hover:translate-x-1" aria-hidden="true" />
+  </Link>;
+}
+
+function DashboardAlert({ finance, landlord }) {
+  if (!finance) return null;
+  const { overdue, due_soon, pending } = finance.summary;
+  if (!overdue && !due_soon && !Number(pending)) return null;
+  return <section aria-label="Items needing attention" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    {overdue > 0 && <Alert to="/bills" tone="red" icon={CalendarDays} title={`${overdue} overdue ${overdue === 1 ? 'bill' : 'bills'}`} detail={landlord ? 'Review unpaid charges' : 'Check your due dates and balance'} />}
+    {due_soon > 0 && <Alert to="/bills" tone="amber" icon={Receipt} title={`${due_soon} ${due_soon === 1 ? 'bill' : 'bills'} due soon`} detail="Due within seven days" />}
+    {Number(pending) > 0 && <Alert to="/payments" tone="blue" icon={CreditCard} title={`${pesos(pending)} pending`} detail={landlord ? 'Confirm payments you received' : 'Waiting for landlord confirmation'} />}
+  </section>;
+}
+
+function Alert({ to, tone, icon: Icon, title, detail }) {
+  const colors = { red: 'border-red-200 bg-red-50 text-red-900', amber: 'border-amber-200 bg-amber-50 text-amber-900', blue: 'border-sky-200 bg-sky-50 text-sky-900' };
+  return <Link to={to} className={`flex items-center gap-3 rounded-2xl border p-4 transition hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-600 ${colors[tone]}`}><Icon size={21} className="shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1"><strong className="block text-sm">{title}</strong><span className="mt-0.5 block text-xs opacity-80">{detail}</span></span><ArrowRight size={17} aria-hidden="true" /></Link>;
+}
+
+function OccupancyChart({ overview }) {
+  const capacity = Number(overview?.capacity) || 0;
+  const tenants = Number(overview?.tenants) || 0;
+  const available = Math.max(0, capacity - tenants);
+  const share = capacity ? Math.min(100, Math.round(100 * tenants / capacity)) : 0;
+  return <SectionCard title="Room capacity" description="Current tenants across your rooms" action={<Link to="/rooms" className="text-sm font-semibold text-brand-700 hover:underline">View rooms</Link>}>
+    {!capacity ? <EmptySection icon={DoorOpen} title="No rooms added yet" description="Add a room to see occupancy here." /> : <div className="flex flex-wrap items-center gap-7">
+      <div role="img" aria-label={`${tenants} of ${capacity} spaces occupied, ${available} available`} className="relative grid h-40 w-40 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(#0d9488 ${share}%, #e2e8f0 ${share}% 100%)` }}><div className="grid h-28 w-28 place-content-center rounded-full bg-white text-center"><strong className="text-3xl text-slate-900">{share}%</strong><span className="text-xs text-slate-500">occupied</span></div></div>
+      <dl className="grid flex-1 grid-cols-2 gap-3 text-sm"><div className="rounded-xl bg-slate-50 p-4"><dt className="text-slate-500">Tenants</dt><dd className="mt-1 text-xl font-bold text-brand-800">{tenants}</dd></div><div className="rounded-xl bg-slate-50 p-4"><dt className="text-slate-500">Available spaces</dt><dd className="mt-1 text-xl font-bold text-slate-900">{available}</dd></div><div className="rounded-xl bg-slate-50 p-4"><dt className="text-slate-500">Rooms</dt><dd className="mt-1 text-xl font-bold text-slate-900">{overview.rooms}</dd></div><div className="rounded-xl bg-slate-50 p-4"><dt className="text-slate-500">Rooms with tenants</dt><dd className="mt-1 text-xl font-bold text-slate-900">{overview.occupied}</dd></div></dl>
+    </div>}
+  </SectionCard>;
+}
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const isLandlord = user.role === "landlord";
-  const [overview,setOverview] = useState(null);
-  const [error,setError] = useState('');
-  const [finance,setFinance] = useState(null);
-  useEffect(() => { api.get('/finance').then(({data})=>setFinance(data)).catch(e=>setError(errorMessage(e))); },[]);
-  useEffect(() => { api.get('/property-overview').then(({data})=>setOverview(data)).catch(e=>setError(errorMessage(e))); },[]);
+  const landlord = user.role === 'landlord';
+  const [overview, setOverview] = useState(null);
+  const [finance, setFinance] = useState(null);
+  const [roomPhoto, setRoomPhoto] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [refresh, setRefresh] = useState(0);
+  useEffect(() => {
+    let active = true;
+    Promise.all([api.get('/property-overview'), api.get('/finance')]).then(([property, records]) => {
+      if (active) { setOverview(property.data); setFinance(records.data); }
+    }).catch(e => { if (active) setError(errorMessage(e)); }).finally(() => { if (active) setLoading(false); });
+    if (!landlord) api.get('/tenancy').then(({ data }) => {
+      if (active) setRoomPhoto(data.assignment?.photo || null);
+    }).catch(() => { if (active) setRoomPhoto(null); });
+    return () => { active = false; };
+  }, [refresh, landlord]);
   const firstName = user.full_name.trim().split(/\s+/)[0];
-  const metrics = isLandlord
-    ? [
-        { label: "Payments collected", icon: Wallet, value: finance ? pesos(finance.summary.collected) : undefined, hint: 'All confirmed payments' },
-        { label: "Occupied rooms", icon: DoorOpen, value: overview?.occupied, hint: overview ? `${overview.rooms} rooms · ${Number(overview.capacity)-Number(overview.tenants)} spaces available` : 'Loading room details' },
-        { label: "Unpaid bills", icon: Receipt, value: finance?.summary.unpaid_bills, hint: finance ? `${finance.summary.overdue} overdue · ${finance.summary.due_soon} due soon` : 'Loading bills' },
-        { label: "Open requests", icon: Wrench },
-      ]
-    : [
-        { label: "Current room", icon: DoorOpen, value: overview?.room, hint: 'View your Profile for tenancy details' },
-        { label: "Next due date", icon: Receipt, value: finance ? finance.summary.next_due || 'None' : undefined, hint: 'Earliest unpaid due date' },
-        { label: "Outstanding balance", icon: Wallet, value: finance ? pesos(finance.summary.outstanding) : undefined, hint: 'Confirmed payments deducted' },
-        { label: "Open requests", icon: Wrench },
-      ];
-
-  return (
+  const metrics = landlord ? [
+    { label: 'Payments collected', icon: Wallet, value: finance && pesos(finance.summary.collected), hint: 'Confirmed payments across all bills', status: 'Confirmed', to: '/payments', tone: 'teal' },
+    { label: 'Rooms with tenants', icon: DoorOpen, value: overview?.occupied, hint: overview ? `${overview.rooms} total rooms` : 'Loading rooms', status: Number(overview?.occupied) > 0 ? 'Occupied' : 'None yet', to: '/rooms', tone: 'blue' },
+    { label: 'Unpaid bills', icon: Receipt, value: finance?.summary.unpaid_bills, hint: finance ? `${finance.summary.overdue} overdue · ${finance.summary.due_soon} due soon` : 'Loading bills', status: finance?.summary.unpaid_bills ? 'To review' : 'Clear', to: '/bills', tone: 'ocean' },
+    { label: 'Current tenants', icon: Users, value: overview?.tenants, hint: overview ? `${Math.max(0, Number(overview.capacity) - Number(overview.tenants))} spaces available` : 'Loading tenants', status: Number(overview?.tenants) > 0 ? 'Active' : 'None yet', to: '/tenants', tone: 'violet' },
+  ] : [
+    { label: 'My room', icon: DoorOpen, value: overview?.room, hint: overview?.room && overview.room !== 'Unassigned' ? 'Your assigned room' : 'No room assigned yet', status: overview?.room && overview.room !== 'Unassigned' ? 'Assigned' : 'No room', photo: roomPhoto, tone: 'teal' },
+    { label: 'Outstanding balance', icon: Wallet, value: finance && pesos(finance.summary.outstanding), hint: 'Confirmed payments deducted', status: Number(finance?.summary.outstanding) > 0 ? 'To pay' : 'Settled', tone: 'ocean' },
+    { label: 'Next bill due', icon: CalendarDays, value: finance?.summary.next_due || (finance ? 'None' : undefined), hint: 'Earliest unpaid due date', status: finance?.summary.next_due ? 'Due date' : 'No dues', tone: 'blue' },
+    { label: 'Paid bills', icon: Receipt, value: finance?.summary.paid_bills, hint: 'Fully paid bills', status: 'Total', tone: 'violet' },
+  ];
+  return <div className="relative isolate overflow-hidden rounded-[28px] border border-white bg-gradient-to-br from-[#effaf9] via-[#f5fafc] to-[#eef3fb] p-4 shadow-sm sm:p-6 lg:p-8">
+    <div aria-hidden="true" className="pointer-events-none absolute -left-20 top-72 -z-10 h-80 w-80 rounded-full bg-brand-100/60 blur-3xl" />
     <div className="space-y-7">
-      <PageHeader eyebrow="Overview" title="Dashboard" description="Your BoardBuddy overview in one place." />
-      <Notice error={error} />
-
-      <section className="flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-gradient-to-r from-[#0b2545] to-brand-800 p-6 text-white shadow-sm sm:p-8">
-        <div>
-          {user.photo && <img src={user.photo} alt="Your profile" className="mb-4 h-16 w-16 rounded-2xl object-cover ring-4 ring-white/20" />}
-          <p className="text-sm font-medium text-brand-100">Welcome back</p>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Hi, {firstName}.</h2>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/80">
-            {isLandlord ? "Your property details and activity will appear here as you add them." : "Your room, bills, and updates will appear here when they are available."}
-          </p>
-        </div>
-        <span className="rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium capitalize">{user.role} account</span>
-      </section>
-
-      <section aria-label="Overview figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map((metric) => <MetricCard key={metric.label} {...metric} />)}
-      </section>
-
-      <section aria-labelledby="quick-links-heading">
-        <h2 id="quick-links-heading" className="mb-4 text-lg font-semibold text-slate-900">Go to</h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {!isLandlord && <QuickLink to="/my-room" icon={DoorOpen} title="My room" description="View your room and house rules" />}
-          {isLandlord && <QuickLink to="/property" icon={DoorOpen} title="Boarding house" description="Set up your property" />}
-          {isLandlord && <QuickLink to="/rooms" icon={DoorOpen} title="Rooms" description="Manage rooms and capacity" />}
-          {isLandlord && <QuickLink to="/tenants" icon={DoorOpen} title="Tenants" description="Invite and assign tenants" />}
-          <QuickLink to="/bills" icon={Receipt} title="Bills" description="View billing details" />
-          <QuickLink to="/payments" icon={CreditCard} title="Payments" description="View payment history" />
-          <QuickLink to="/maintenance" icon={Wrench} title="Maintenance" description="Track repair requests" />
-          <QuickLink to="/announcements" icon={Bell} title="Announcements" description="Read property updates" />
-        </div>
-      </section>
-
-      <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
-        <SectionCard title="Recent payments" description="Your latest payment submissions and confirmations.">
-          {!finance ? <p role="status">Payment records are not loaded yet.</p> : !finance.payments.length ? <EmptySection icon={CreditCard} title="No payments to show" description="Payment records will appear here once they are added." /> : <div className="space-y-4">{finance.payments.slice(0,5).map(p=><div key={p.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4"><div><p className="font-semibold">{p.title} · {pesos(p.amount)}</p><p className="text-sm text-slate-500">{p.method} · {isLandlord?p.full_name:p.billing_period}</p></div><StatusBadge status={p.status}/></div>)}</div>}
-          {finance && <div className="mt-6 rounded-xl bg-slate-50 p-4"><h3 className="text-sm font-semibold">Bill payment progress</h3><p className="mt-2 text-sm text-slate-600">{pesos(finance.summary.collected)} confirmed · {pesos(finance.summary.outstanding)} remaining</p><progress className="mt-3 h-3 w-full accent-teal-600" aria-label="Total billed amount paid" value={finance.summary.collected} max={finance.summary.collected+finance.summary.outstanding || 1}/><p className="mt-2 text-xs text-slate-500">Pending confirmation: {pesos(finance.summary.pending)}. Included in the remaining balance.</p></div>}
-        </SectionCard>
-        <div className="grid gap-5">
-          <SectionCard title="Maintenance" description="See the progress of repair requests.">
-            <EmptySection icon={Wrench} title="No requests to show" description="Maintenance requests will appear here once they are added." />
-          </SectionCard>
-          <SectionCard title="Announcements" description="Stay up to date with property notices.">
-            <EmptySection icon={Bell} title="No announcements yet" description="New notices will appear here when they are posted." />
-          </SectionCard>
-        </div>
-      </div>
+    <div className="flex flex-wrap items-start justify-between gap-4"><div><span className="inline-flex rounded-full bg-brand-100 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-brand-800">Overview</span><h1 className="mt-3 text-2xl font-bold tracking-tight text-[#0b2545] sm:text-3xl">Dashboard</h1><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">{landlord ? 'Your property, tenants, bills, and payments at a glance.' : 'Your room, bills, and payments at a glance.'}</p></div><button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-[#0b4350] shadow-sm transition hover:border-brand-300 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50" disabled={loading} onClick={() => { setLoading(true); setError(''); setRefresh(n => n + 1); }}><RefreshCw size={16} aria-hidden="true" />Refresh</button></div>
+    <Notice error={error} />
+    <section className="relative flex flex-wrap items-center justify-between gap-5 overflow-hidden rounded-2xl bg-gradient-to-r from-[#0b3643] via-[#0d4a50] to-brand-800 p-6 text-white shadow-[0_12px_28px_rgba(10,70,75,0.18)] sm:p-8">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30" style={{ backgroundImage: 'linear-gradient(to right, rgba(255,255,255,0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.14) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+      <div className="relative flex flex-wrap items-center gap-5">{user.photo ? <img src={user.photo} alt="Your profile" className="h-20 w-20 rounded-2xl border-4 border-white/70 object-cover shadow-lg" /> : <span className="grid h-20 w-20 place-items-center rounded-2xl border-4 border-white/50 bg-white/15 text-3xl font-bold shadow-lg" aria-hidden="true">{firstName.charAt(0).toUpperCase()}</span>}<div><p className="inline-flex rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-white">Welcome back</p><h2 className="mt-2 text-2xl font-bold sm:text-3xl">Hi, {firstName}.</h2><p className="mt-1 max-w-xl text-sm leading-6 text-white/85">{landlord ? 'See what needs attention across your boarding house.' : 'Stay on top of your room and payments.'}</p></div></div>
+      <Link to="/profile" className="relative inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold capitalize text-white transition hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{user.role} account<ArrowRight size={16} aria-hidden="true" /></Link>
+    </section>
+    {loading ? <p role="status" className="text-sm text-slate-500">Loading dashboard records…</p> : !finance || !overview ? <p role="status" className="text-sm text-slate-500">Dashboard records could not be loaded. Use Refresh to try again.</p> : <>
+      <DashboardAlert finance={finance} landlord={landlord} />
+      <section aria-label="Overview figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(metric => <DashboardMetric key={metric.label} {...metric} />)}</section>
+    </>}
+    <section aria-labelledby="dashboard-links"><div className="mb-4"><h2 id="dashboard-links" className="text-xl font-bold text-[#0b2545]">Go to</h2><p className="mt-1 text-sm text-slate-600">Quick access to {landlord ? 'your boarding house pages' : 'your room and tenant services'}</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {landlord ? <><DashboardLink to="/property" tone="teal" icon={Building2} title="Boarding house" description="Details and house rules" /><DashboardLink to="/rooms" tone="blue" icon={DoorOpen} title="Rooms" description="Capacity and room photos" /><DashboardLink to="/tenants" tone="violet" icon={Users} title="Tenants" description="Invitations and assignments" /></> : <DashboardLink to="/my-room" tone="teal" icon={DoorOpen} title="My room" description="Room and house rules" />}
+      <DashboardLink to="/bills" tone="ocean" icon={Receipt} title="Bills" description="Charges and due dates" /><DashboardLink to="/payments" tone="teal" icon={CreditCard} title="Payments" description="Submissions and history" /><DashboardLink to="/maintenance" tone="blue" icon={Wrench} title="Maintenance" description="Repair requests" /><DashboardLink to="/announcements" tone="violet" icon={Bell} title="Announcements" description="Property notices" />
+    </div></section>
+    {!loading && overview && finance && landlord && <OccupancyChart overview={overview} />}
     </div>
-  );
+  </div>;
 }
