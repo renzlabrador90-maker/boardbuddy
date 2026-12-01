@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { CircleCheck, Clock3, ClipboardList, DoorOpen, RefreshCw, Send, ShieldCheck, Wrench } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/useAuth';
-import { EmptySection, PageHeader } from '../components/AppUI';
-import { Field, Notice, PhotoInput, secondaryClass } from '../components/RecordForm';
+import { EmptySection, PageBanner } from '../components/AppUI';
+import { Field, Notice, PhotoInput } from '../components/RecordForm';
 import StatusBadge from '../components/StatusBadge';
 import { errorMessage } from '../services/records';
 
@@ -76,7 +76,7 @@ export default function MaintenancePage() {
 
   const visible = requests.filter(request => filter === 'All' || request.status === filter);
   return <div className="space-y-6">
-    <div className="flex flex-wrap items-start justify-between gap-3"><PageHeader eyebrow="Services" title="Maintenance" description={landlord ? 'Review repair requests from tenants and update their progress.' : 'Report room issues and follow the progress of your requests.'} /><button type="button" className={`${secondaryClass} inline-flex items-center gap-2 bg-white`} disabled={loading || busy || busyId !== null} onClick={() => { setError(''); setLoading(true); setAttempt(n => n + 1); }}><RefreshCw size={16} aria-hidden="true" />Refresh</button></div>
+    <PageBanner eyebrow="Services" title="Maintenance" description={landlord ? 'Review repair requests from tenants and update their progress.' : 'Report room issues and follow the progress of your requests.'} action={<button type="button" className="inline-flex items-center gap-2 rounded-xl border border-white/45 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-50" disabled={loading || busy || busyId !== null} onClick={() => { setError(''); setLoading(true); setAttempt(n => n + 1); }}><RefreshCw size={16} aria-hidden="true" />Refresh</button>} />
     <Notice error={error} message={message} />
     <section aria-label="Maintenance request status" className="grid gap-4 sm:grid-cols-3">{[{ label: 'Pending', icon: ClipboardList, note: 'Waiting for review' }, { label: 'In Progress', icon: Clock3, note: 'Work being handled' }, { label: 'Completed', icon: CircleCheck, note: 'Finished requests' }].map(({ label, icon: Icon, note }, index) => {
       const count = requests.filter(request => request.status === label).length;
