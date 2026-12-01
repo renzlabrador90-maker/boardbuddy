@@ -102,8 +102,16 @@ router.post('/invitations',landlord,async (req,res) => {
   }); res.status(201).json({message:'Invitation created. The tenant can accept it on their Profile page using this email.'});
 });
 router.get('/tenancy',requireRole('tenant'),async (req,res) => {
-  const [assignments]=await pool.execute('SELECT r.room_number,r.capacity,rp.photo,DATE_FORMAT(a.move_in_date,"%Y-%m-%d") AS move_in_date,d.agreed_rent,p.name,p.address,p.phone,p.house_rules FROM room_assignments a JOIN rooms r ON r.id=a.room_id LEFT JOIN room_photos rp ON rp.room_id=r.id LEFT JOIN properties p ON p.landlord_id=r.landlord_id LEFT JOIN assignment_details d ON d.assignment_id=a.id WHERE a.tenant_id=? AND a.move_out_date IS NULL',[req.user.id]);
-  const [invitations]=await pool.execute('SELECT i.id,i.agreed_rent,DATE_FORMAT(i.move_in_date,"%Y-%m-%d") AS move_in_date,r.room_number,p.name FROM tenant_invitations i JOIN rooms r ON r.id=i.room_id JOIN properties p ON p.landlord_id=r.landlord_id WHERE i.email=? AND i.status="pending"',[req.user.email]); res.json({assignment:assignments[0]||null,invitations});
+  const [assignments]=await pool.execute('SELECT a.room_id,r.room_number,r.capacity,rp.photo,DATE_FORMAT(a.move_in_date,"%Y-%m-%d") AS move_in_date,d.agreed_rent,p.name,p.address,p.phone,p.house_rules FROM room_assignments a JOIN rooms r ON r.id=a.room_id LEFT JOIN room_photos rp ON rp.room_id=r.id LEFT JOIN properties p ON p.landlord_id=r.landlord_id LEFT JOIN assignment_details d ON d.assignment_id=a.id WHERE a.tenant_id=? AND a.move_out_date IS NULL',[req.user.id]);
+  const [roommates]=assignments.length ? await pool.execute(`SELECT u.full_name,p.photo,DATE_FORMAT(a.move_in_date,'%Y-%m-%d') AS move_in_date
+    FROM room_assignments a JOIN users u ON u.id=a.tenant_id
+    LEFT JOIN user_profiles p ON p.user_id=u.id
+    WHERE a.room_id=? AND a.tenant_id<>? AND a.move_out_date IS NULL
+    ORDER BY u.full_name,u.id`,[assignments[0].room_id,req.user.id]) : [[]];
+  const [invitations]=await pool.execute('SELECT i.id,i.agreed_rent,DATE_FORMAT(i.move_in_date,"%Y-%m-%d") AS move_in_date,r.room_number,p.name FROM tenant_invitations i JOIN rooms r ON r.id=i.room_id JOIN properties p ON p.landlord_id=r.landlord_id WHERE i.email=? AND i.status="pending"',[req.user.email]);
+  const assignment=assignments[0] || null;
+  if (assignment) delete assignment.room_id;
+  res.json({assignment,roommates,invitations});
 });
 router.post('/invitations/:id/respond',requireRole('tenant'),async (req,res) => {
   const action=req.body.action;
