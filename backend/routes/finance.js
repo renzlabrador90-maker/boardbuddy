@@ -30,10 +30,10 @@ async function billsFor(user) {
   });
 }
 async function paymentsFor(user) {
-  const [rows]=await pool.execute(`SELECT p.id,p.bill_id,p.amount,p.method,p.reference,p.status,p.review_note,p.created_at,p.reviewed_at,b.title,b.billing_period,u.full_name,r.room_number,
+  const [rows]=await pool.execute(`SELECT p.id,p.bill_id,p.amount,p.method,p.reference,p.status,p.review_note,p.created_at,p.reviewed_at,b.title,b.billing_period,u.full_name,r.room_number,h.name AS property_name,
     DATE_FORMAT(b.due_date,'%Y-%m-%d') AS due_date,
     (b.due_date<CURRENT_DATE() AND b.amount>COALESCE((SELECT SUM(x.amount) FROM payments x WHERE x.bill_id=b.id AND x.status='Paid'),0)) AS bill_overdue
-    FROM payments p JOIN bills b ON b.id=p.bill_id JOIN room_assignments a ON a.id=b.assignment_id JOIN rooms r ON r.id=a.room_id JOIN users u ON u.id=a.tenant_id
+    FROM payments p JOIN bills b ON b.id=p.bill_id JOIN room_assignments a ON a.id=b.assignment_id JOIN rooms r ON r.id=a.room_id JOIN users u ON u.id=a.tenant_id LEFT JOIN properties h ON h.landlord_id=r.landlord_id
     WHERE ${scope(user)}=? ORDER BY p.created_at DESC,p.id DESC`,[user.id]);
   return rows;
 }

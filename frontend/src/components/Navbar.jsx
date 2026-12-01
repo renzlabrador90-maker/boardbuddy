@@ -6,7 +6,7 @@ const titles = {
   'my-room': 'My room',
   property: "Boarding house",
   dashboard: "Dashboard", rooms: "Rooms", tenants: "Tenants", bills: "Bills",
-  payments: "Payments", maintenance: "Maintenance", announcements: "Announcements", profile: "Profile",
+  payments: "Payments", billing: "Billing & Payments", maintenance: "Maintenance", announcements: "Announcements", profile: "Profile",
 };
 
 export default function Navbar({ onMenu }) {

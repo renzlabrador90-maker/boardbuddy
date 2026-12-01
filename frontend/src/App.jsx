@@ -13,6 +13,7 @@ import MyRoomPage from "./pages/MyRoomPage";
 import TenantsPage from "./pages/TenantsPage";
 import BillsPage from "./pages/BillsPage";
 import PaymentsPage from "./pages/PaymentsPage";
+import FinancePage from "./components/FinancePage";
 import MaintenancePage from "./pages/MaintenancePage";
 import AnnouncementsPage from "./pages/AnnouncementsPage";
 import ProfilePage from "./pages/ProfilePage";
@@ -57,6 +58,7 @@ export default function App() {
             <Route path="/tenants" element={<ProtectedRoute roles={["landlord"]}><TenantsPage /></ProtectedRoute>} />
             <Route path="/bills" element={<BillsPage />} />
             <Route path="/payments" element={<PaymentsPage />} />
+            <Route path="/billing" element={<FinancePage />} />
             <Route path="/maintenance" element={<MaintenancePage />} />
             <Route path="/announcements" element={<AnnouncementsPage />} />
             <Route path="/profile" element={<ProfilePage />} />

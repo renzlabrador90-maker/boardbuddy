@@ -24,3 +24,10 @@ button {
 button:disabled {
   cursor: not-allowed;
 }
+
+@media print {
+  body * { visibility: hidden; }
+  .receipt-print-area, .receipt-print-area * { visibility: visible; }
+  .receipt-print-area { position: absolute; inset: 0; width: 100%; padding: 24px; color: #0b2545; }
+  .receipt-print-area .print-hide { display: none; }
+}

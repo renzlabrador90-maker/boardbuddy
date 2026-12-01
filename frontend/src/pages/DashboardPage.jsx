@@ -57,9 +57,9 @@ function DashboardAlert({ finance, landlord }) {
   const { overdue, due_soon, pending } = finance.summary;
   if (!overdue && !due_soon && !Number(pending)) return null;
   return <section aria-label="Items needing attention" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-    {overdue > 0 && <Alert to="/bills" tone="red" icon={CalendarDays} title={`${overdue} overdue ${overdue === 1 ? 'bill' : 'bills'}`} detail={landlord ? 'Review unpaid charges' : 'Check your due dates and balance'} />}
-    {due_soon > 0 && <Alert to="/bills" tone="amber" icon={Receipt} title={`${due_soon} ${due_soon === 1 ? 'bill' : 'bills'} due soon`} detail="Due within seven days" />}
-    {Number(pending) > 0 && <Alert to="/payments" tone="blue" icon={CreditCard} title={`${pesos(pending)} pending`} detail={landlord ? 'Confirm payments you received' : 'Waiting for landlord confirmation'} />}
+    {overdue > 0 && <Alert to="/billing?tab=bills" tone="red" icon={CalendarDays} title={`${overdue} overdue ${overdue === 1 ? 'bill' : 'bills'}`} detail={landlord ? 'Review unpaid charges' : 'Check your due dates and balance'} />}
+    {due_soon > 0 && <Alert to="/billing?tab=bills" tone="amber" icon={Receipt} title={`${due_soon} ${due_soon === 1 ? 'bill' : 'bills'} due soon`} detail="Due within seven days" />}
+    {Number(pending) > 0 && <Alert to={landlord ? '/billing?tab=verify' : '/billing?tab=records'} tone="blue" icon={CreditCard} title={`${pesos(pending)} pending`} detail={landlord ? 'Confirm payments you received' : 'Waiting for landlord confirmation'} />}
   </section>;
 }
 
@@ -102,9 +102,9 @@ export default function DashboardPage() {
   }, [refresh, landlord]);
   const firstName = user.full_name.trim().split(/\s+/)[0];
   const metrics = landlord ? [
-    { label: 'Payments collected', icon: Wallet, value: finance && pesos(finance.summary.collected), hint: 'Confirmed payments across all bills', status: 'Confirmed', to: '/payments', tone: 'teal' },
+    { label: 'Payments collected', icon: Wallet, value: finance && pesos(finance.summary.collected), hint: 'Confirmed payments across all bills', status: 'Confirmed', to: '/billing?tab=records', tone: 'teal' },
     { label: 'Rooms with tenants', icon: DoorOpen, value: overview?.occupied, hint: overview ? `${overview.rooms} total rooms` : 'Loading rooms', status: Number(overview?.occupied) > 0 ? 'Occupied' : 'None yet', to: '/rooms', tone: 'blue' },
-    { label: 'Unpaid bills', icon: Receipt, value: finance?.summary.unpaid_bills, hint: finance ? `${finance.summary.overdue} overdue · ${finance.summary.due_soon} due soon` : 'Loading bills', status: finance?.summary.unpaid_bills ? 'To review' : 'Clear', to: '/bills', tone: 'ocean' },
+    { label: 'Unpaid bills', icon: Receipt, value: finance?.summary.unpaid_bills, hint: finance ? `${finance.summary.overdue} overdue · ${finance.summary.due_soon} due soon` : 'Loading bills', status: finance?.summary.unpaid_bills ? 'To review' : 'Clear', to: '/billing?tab=bills', tone: 'ocean' },
     { label: 'Current tenants', icon: Users, value: overview?.tenants, hint: overview ? `${Math.max(0, Number(overview.capacity) - Number(overview.tenants))} spaces available` : 'Loading tenants', status: Number(overview?.tenants) > 0 ? 'Active' : 'None yet', to: '/tenants', tone: 'violet' },
   ] : [
     { label: 'My room', icon: DoorOpen, value: overview?.room, hint: overview?.room && overview.room !== 'Unassigned' ? 'Your assigned room' : 'No room assigned yet', status: overview?.room && overview.room !== 'Unassigned' ? 'Assigned' : 'No room', photo: roomPhoto, tone: 'teal' },
@@ -128,7 +128,7 @@ export default function DashboardPage() {
     </>}
     <section aria-labelledby="dashboard-links"><div className="mb-4"><h2 id="dashboard-links" className="text-xl font-bold text-[#0b2545]">Go to</h2><p className="mt-1 text-sm text-slate-600">Quick access to {landlord ? 'your boarding house pages' : 'your room and tenant services'}</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {landlord ? <><DashboardLink to="/property" tone="teal" icon={Building2} title="Boarding house" description="Details and house rules" /><DashboardLink to="/rooms" tone="blue" icon={DoorOpen} title="Rooms" description="Capacity and room photos" /><DashboardLink to="/tenants" tone="violet" icon={Users} title="Tenants" description="Invitations and assignments" /></> : <DashboardLink to="/my-room" tone="teal" icon={DoorOpen} title="My room" description="Room and house rules" />}
-      <DashboardLink to="/bills" tone="ocean" icon={Receipt} title="Bills" description="Charges and due dates" /><DashboardLink to="/payments" tone="teal" icon={CreditCard} title="Payments" description="Submissions and history" /><DashboardLink to="/maintenance" tone="blue" icon={Wrench} title="Maintenance" description="Repair requests" /><DashboardLink to="/announcements" tone="violet" icon={Bell} title="Announcements" description="Property notices" />
+      <DashboardLink to="/billing" tone="ocean" icon={Receipt} title="Billing & Payments" description="Bills, payments, and history" /><DashboardLink to="/maintenance" tone="blue" icon={Wrench} title="Maintenance" description="Repair requests" /><DashboardLink to="/announcements" tone="violet" icon={Bell} title="Announcements" description="Property notices" />
     </div></section>
     {!loading && overview && finance && landlord && <OccupancyChart overview={overview} />}
     </div>

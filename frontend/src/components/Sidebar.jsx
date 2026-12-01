@@ -1,7 +1,7 @@
 import { NavLink } from "react-router-dom";
 import {
   Bell, Building2, DoorOpen, LayoutDashboard, LogOut, Receipt,
-  UserRound, Users, Wallet, Wrench, X,
+  UserRound, Users, Wrench, X,
 } from "lucide-react";
 import { useAuth } from "../context/useAuth";
 
@@ -16,8 +16,7 @@ const groups = [
     { to: "/my-room", label: "My room", icon: DoorOpen },
   ] },
   { title: "Finances", links: [
-    { to: "/bills", label: "Bills", icon: Receipt },
-    { to: "/payments", label: "Payments", icon: Wallet },
+    { to: "/billing", label: "Billing & Payments", icon: Receipt },
   ] },
   { title: "Services", links: [
     { to: "/maintenance", label: "Maintenance", icon: Wrench },
