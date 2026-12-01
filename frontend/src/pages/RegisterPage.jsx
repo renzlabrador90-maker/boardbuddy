@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { Building2 } from "lucide-react";
 import { useAuth } from "../context/useAuth";
 import GoogleButton from "../components/GoogleButton";
 
@@ -8,7 +7,7 @@ export default function RegisterPage() {
   const { user, register, googleSignIn } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({
-    full_name: "", username: "", email: "", password: "", confirm: "", role: "tenant",
+    full_name: "", username: "", password: "", confirm: "", role: "tenant",
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -21,9 +20,8 @@ export default function RegisterPage() {
 
   function validate() {
     if (!form.full_name.trim()) return "Full name is required.";
-    if (!form.username.trim() && !form.email.trim()) return "Enter a username or email address.";
-    if (form.username.trim() && !/^[a-z0-9_]{3,30}$/.test(form.username.trim().toLowerCase())) return "Username must be 3 to 30 letters, numbers, or underscores.";
-    if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) return "Enter a valid email address.";
+    if (!form.username.trim()) return "Username is required.";
+    if (!/^[a-z0-9_]{3,30}$/.test(form.username.trim().toLowerCase())) return "Username must be 3 to 30 letters, numbers, or underscores.";
     if (form.password.length < 8) return "Password must be at least 8 characters.";
     if (form.password !== form.confirm) return "Passwords do not match.";
     return "";
@@ -39,8 +37,7 @@ export default function RegisterPage() {
     try {
       await register({
         full_name: form.full_name.trim(),
-        username: form.username.trim().toLowerCase() || null,
-        email: form.email.trim() || null,
+        username: form.username.trim().toLowerCase(),
         password: form.password,
         role: form.role,
       });
@@ -72,7 +69,7 @@ export default function RegisterPage() {
     <main className="flex min-h-screen items-center justify-center bg-brand-50 p-4">
       <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-md">
         <div className="mb-6 flex flex-col items-center">
-          <div className="rounded-xl bg-brand-600 p-3 text-white"><Building2 size={28} /></div>
+          <img src="/boardbuddy-logo.svg" alt="BoardBuddy logo" className="h-16 w-16 rounded-2xl bg-white object-contain" />
           <h1 className="mt-3 text-2xl font-bold">Create your account</h1>
         </div>
 
@@ -87,12 +84,12 @@ export default function RegisterPage() {
           </div>
           <div>
             <label htmlFor="register-username" className="mb-1 block text-sm font-medium">Username</label>
-            <input id="register-username" name="username" autoComplete="username" minLength={3} maxLength={30} value={form.username} onChange={handleChange} className={input} />
-            <p className="mt-1 text-xs text-slate-500">Use 3–30 letters, numbers, or underscores. Add a username or email to log in.</p>
+            <input id="register-username" name="username" autoComplete="username" minLength={3} maxLength={30} required value={form.username} onChange={handleChange} className={input} />
+            <p className="mt-1 text-xs text-slate-500">Use 3–30 letters, numbers, or underscores to log in.</p>
           </div>
           <div>
-            <label htmlFor="register-email" className="mb-1 block text-sm font-medium">Email (optional if you have a username)</label>
-            <input id="register-email" type="email" name="email" autoComplete="email" value={form.email} onChange={handleChange} className={input} />
+            <label className="mb-1 block text-sm font-medium">Password</label>
+            <input type="password" name="password" value={form.password} onChange={handleChange} className={input} />
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium">I am a</label>
@@ -100,10 +97,6 @@ export default function RegisterPage() {
               <option value="tenant">Tenant</option>
               <option value="landlord">Landlord</option>
             </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium">Password</label>
-            <input type="password" name="password" value={form.password} onChange={handleChange} className={input} />
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium">Confirm password</label>

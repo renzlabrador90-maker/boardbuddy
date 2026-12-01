@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowRight, Building2, Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
 import { useAuth } from "../context/useAuth";
 import GoogleButton from "../components/GoogleButton";
 import boardingHousePhoto from "../assets/boarding-house-login.jpg";
@@ -54,14 +54,14 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="login-page relative isolate flex min-h-screen items-center overflow-hidden bg-[#0b2545] px-4 py-8 sm:px-6 sm:py-10 lg:px-10">
+    <main className="login-page relative isolate flex min-h-screen items-center overflow-hidden bg-[#0b2545] px-3 py-8 sm:px-6 sm:py-10 lg:px-10">
       <div className="login-page__photo absolute inset-0 -z-20 bg-cover bg-center" style={{ backgroundImage: `url(${boardingHousePhoto})` }} aria-hidden="true" />
       <div className="login-page__overlay absolute inset-0 -z-10" aria-hidden="true" />
 
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-8 lg:grid-cols-[1fr_0.9fr] lg:gap-16">
+      <div className="mx-auto grid w-full max-w-7xl items-center gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-12">
         <div className="login-page__intro text-white">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/25 bg-brand-600/85 shadow-[0_8px_24px_rgba(6,35,43,0.22)]"><Building2 size={24} aria-hidden="true" /></span>
+            <img src="/boardbuddy-logo.svg" alt="" className="h-12 w-12 shrink-0 rounded-2xl bg-white object-contain shadow-[0_8px_24px_rgba(6,35,43,0.22)]" />
             <div>
               <p className="text-lg font-bold leading-tight tracking-tight">BoardBuddy</p>
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-100/90">Boarding house portal</p>
@@ -74,43 +74,46 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="login-page__card relative w-full max-w-md justify-self-center overflow-hidden rounded-[28px] border border-white/70 bg-white/95 p-6 shadow-[0_28px_80px_rgba(3,24,44,0.34)] backdrop-blur-sm sm:p-8 lg:justify-self-end">
+        <div className="login-page__card relative w-full max-w-xl justify-self-center overflow-hidden rounded-[28px] border border-white/70 bg-white/95 p-6 shadow-[0_28px_80px_rgba(3,24,44,0.34)] backdrop-blur-sm sm:p-9 lg:justify-self-end lg:p-10">
           <div className="mb-8">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-700">Welcome back</p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0b2545] sm:text-3xl">Login to BoardBuddy</h1>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0b2545] sm:text-[2.125rem]">Login to BoardBuddy</h1>
             <p className="mt-2 text-sm leading-6 text-slate-600">Enter your account details to continue.</p>
           </div>
 
           {error && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-6">
             <div>
               <label htmlFor="login-identifier" className="mb-2 block text-sm font-semibold text-slate-700">Username or email</label>
               <div className="relative">
                 <UserRound size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-                <input id="login-identifier" type="text" name="identifier" autoComplete="username" required value={form.identifier} onChange={handleChange} className="login-page__input min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-4 text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" placeholder="Enter your username or email" />
+                <input id="login-identifier" type="text" name="identifier" autoComplete="username" required value={form.identifier} onChange={handleChange} className="login-page__input min-h-14 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-4 text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" placeholder="Enter your username or email" />
               </div>
             </div>
             <div>
               <label htmlFor="login-password" className="mb-2 block text-sm font-semibold text-slate-700">Password</label>
               <div className="relative">
                 <LockKeyhole size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-                <input id="login-password" type={showPassword ? "text" : "password"} name="password" autoComplete="current-password" required value={form.password} onChange={handleChange} className="login-page__input min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-12 text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" placeholder="Enter your password" />
+                <input id="login-password" type={showPassword ? "text" : "password"} name="password" autoComplete="current-password" required value={form.password} onChange={handleChange} className="login-page__input min-h-14 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-12 text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" placeholder="Enter your password" />
                 <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-slate-500 transition-colors hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>
                   {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
                 </button>
               </div>
             </div>
-            <button type="submit" disabled={loading} aria-busy={loading} className="login-page__submit group flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-700 to-brand-600 px-4 font-semibold text-white shadow-[0_10px_20px_rgba(15,118,110,0.2)] hover:shadow-[0_14px_28px_rgba(15,118,110,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-70">
+            <button type="submit" disabled={loading} aria-busy={loading} className="login-page__submit group flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-700 to-brand-600 px-4 font-semibold text-white shadow-[0_10px_20px_rgba(15,118,110,0.2)] hover:shadow-[0_14px_28px_rgba(15,118,110,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-70">
               {loading ? <><span className="login-page__spinner" aria-hidden="true" />Signing in...</> : <>Login<ArrowRight size={18} className="transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" /></>}
             </button>
           </form>
 
-          <GoogleButton onCredential={handleGoogle} />
+          <div className="mt-7">
+            <div className="mb-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500"><span className="h-px flex-1 bg-slate-200" /><span>Or sign in with</span><span className="h-px flex-1 bg-slate-200" /></div>
+            <GoogleButton onCredential={handleGoogle} showDivider={false} showUnavailable />
+          </div>
 
           <div className="mt-6 border-t border-slate-200 pt-6 text-center">
             <p className="mb-3 text-sm text-slate-600">New to BoardBuddy?</p>
-            <Link to="/register" className="login-page__submit flex min-h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-brand-700 to-brand-600 px-4 text-sm font-semibold text-white shadow-[0_10px_20px_rgba(15,118,110,0.2)] hover:shadow-[0_14px_28px_rgba(15,118,110,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">Create an account</Link>
+            <Link to="/register" className="login-page__submit flex min-h-14 w-full items-center justify-center rounded-xl bg-gradient-to-r from-brand-700 to-brand-600 px-4 text-sm font-semibold text-white shadow-[0_10px_20px_rgba(15,118,110,0.2)] hover:shadow-[0_14px_28px_rgba(15,118,110,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">Create an account</Link>
             <p className="mt-3 text-xs text-slate-500">Choose Landlord or Tenant when you register.</p>
           </div>
         </div>
