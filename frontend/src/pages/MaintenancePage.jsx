@@ -3,13 +3,13 @@ import { CircleCheck, Clock3, ClipboardList, DoorOpen, RefreshCw, Send, ShieldCh
 import api from '../services/api';
 import { useAuth } from '../context/useAuth';
 import { EmptySection, PageHeader } from '../components/AppUI';
-import { Field, Notice, secondaryClass } from '../components/RecordForm';
+import { Field, Notice, PhotoInput, secondaryClass } from '../components/RecordForm';
 import StatusBadge from '../components/StatusBadge';
 import { errorMessage } from '../services/records';
 
 const categories = ['Plumbing', 'Electrical', 'Furniture', 'Appliance', 'Other'];
 const statuses = ['All', 'Pending', 'In Progress', 'Completed'];
-const blankForm = { title: '', category: 'Plumbing', urgency: 'Normal', description: '' };
+const blankForm = { title: '', category: 'Plumbing', urgency: 'Normal', description: '', issue_photo: null };
 const countStyles = [
   { card: 'border-[#172b48] bg-gradient-to-br from-[#111e35] to-[#1b304e] text-white', badge: 'bg-amber-400/15 text-amber-100', icon: 'bg-white/10 text-slate-100' },
   { card: 'border-[#12695f] bg-gradient-to-br from-[#0b7669] to-[#105d5c] text-white', badge: 'bg-white/15 text-white', icon: 'bg-white/10 text-white' },
@@ -25,6 +25,8 @@ export default function MaintenancePage() {
   const [requests, setRequests] = useState([]);
   const [assignment, setAssignment] = useState(null);
   const [form, setForm] = useState(blankForm);
+  const [formVersion, setFormVersion] = useState(0);
+  const [photoDrafts, setPhotoDrafts] = useState({});
   const [filter, setFilter] = useState('All');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -46,7 +48,7 @@ export default function MaintenancePage() {
     event.preventDefault(); setBusy(true); setError(''); setMessage('');
     try {
       const { data } = await api.post('/maintenance', form);
-      setForm(blankForm); setMessage(data.message);
+      setForm(blankForm); setFormVersion(value => value + 1); setMessage(data.message);
       setRequests((await api.get('/maintenance')).data.requests);
     } catch (e) { setError(errorMessage(e)); }
     finally { setBusy(false); }
@@ -57,6 +59,17 @@ export default function MaintenancePage() {
     try {
       const { data } = await api.patch(`/maintenance/${id}/status`, { status });
       setRequests((await api.get('/maintenance')).data.requests); setMessage(data.message);
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setBusyId(null); }
+  }
+
+  async function saveCompletionPhoto(id, completionPhoto) {
+    setBusyId(id); setError(''); setMessage('');
+    try {
+      const { data } = await api.patch(`/maintenance/${id}/completion-photo`, { completion_photo: completionPhoto });
+      setRequests((await api.get('/maintenance')).data.requests);
+      setPhotoDrafts(current => { const next = { ...current }; delete next[id]; return next; });
+      setMessage(data.message);
     } catch (e) { setError(errorMessage(e)); }
     finally { setBusyId(null); }
   }
@@ -83,6 +96,7 @@ export default function MaintenancePage() {
         <label className="block text-sm font-medium text-slate-700">Issue type<select className={formInputClass} value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
         <label className="block text-sm font-medium text-slate-700">Urgency<select className={formInputClass} value={form.urgency} onChange={e => setForm({ ...form, urgency: e.target.value })}><option>Normal</option><option>Urgent</option></select></label>
         <label className="block text-sm font-medium text-slate-700 sm:col-span-2">What happened?<span className="float-right text-xs font-normal text-slate-500">Be as specific as possible</span><textarea required maxLength={5000} rows={4} placeholder="Describe the problem and where it is in your room." className={formInputClass} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></label>
+        <div className="sm:col-span-2"><PhotoInput key={formVersion} label="Photo of the issue (optional)" hint="JPEG or PNG, up to 2 MB. The photo is sent with your request." value={form.issue_photo} onChange={value => setForm(current => ({ ...current, issue_photo: value }))} onError={setError} disabled={loading || busy || !assignment} /></div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5 sm:col-span-2"><button className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50"><Send size={16} aria-hidden="true" />{busy ? 'Sending…' : 'Send request'}</button><span className="inline-flex items-center gap-2 text-xs text-slate-500"><ShieldCheck size={15} className="text-brand-700" aria-hidden="true" />Sent to your property landlord</span></div>
       </fieldset></form></div>
     </section>}
@@ -92,8 +106,11 @@ export default function MaintenancePage() {
       <div className="p-5 sm:p-6">{loading ? <p role="status" className="text-sm text-slate-500">Loading maintenance requests…</p> : !visible.length ? <EmptySection icon={Wrench} title={requests.length ? 'No matching requests' : 'No requests yet'} description={requests.length ? 'Choose another status to see more requests.' : landlord ? 'Tenant requests will appear here after they are sent.' : 'Your requests will appear here after you send one.'} /> : <div className="grid gap-4 lg:grid-cols-2">{visible.map(request => <article key={request.id} className={`rounded-xl border border-l-4 border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md ${requestBorders[request.status] || 'border-l-slate-300'}`}>
         <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-[0.08em] text-brand-700">{request.category} · Room {request.room_number}</p><h3 className="mt-2 break-words text-lg font-bold text-slate-900">{request.title}</h3></div><StatusBadge status={request.status} /></div>
         <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{request.description}</p>
+        {request.issue_photo && <div className="mt-4"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">Issue photo</p><img src={request.issue_photo} alt={`Issue reported for ${request.title}`} className="max-h-56 w-full rounded-xl border border-slate-200 object-contain" /></div>}
+        {request.completion_photo && !landlord && <div className="mt-4"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">{request.status === 'Completed' ? 'Repair photo' : 'Previous repair photo'}</p><img src={request.completion_photo} alt={`Repair for ${request.title}`} className="max-h-56 w-full rounded-xl border border-slate-200 object-contain" /></div>}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-xs text-slate-600"><span>{landlord ? `${request.tenant_name} · ` : ''}Sent {dateLabel(request.created_at)}</span><span className={`rounded-full px-2.5 py-1 font-semibold ${request.urgency === 'Urgent' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'}`}>{request.urgency} priority</span></div>
         {landlord && <label className="mt-4 block text-sm font-medium text-slate-700">Update status<select aria-label={`Status for ${request.title}`} disabled={busyId !== null} className={formInputClass} value={request.status} onChange={e => changeStatus(request.id, e.target.value)}>{statuses.slice(1).map(status => <option key={status}>{status}</option>)}</select></label>}
+        {landlord && request.status === 'Completed' && <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/50 p-4"><PhotoInput label="Repair photo (optional)" hint="JPEG or PNG, up to 2 MB. Tenants can see the saved photo." value={Object.hasOwn(photoDrafts, request.id) ? photoDrafts[request.id] : request.completion_photo} onChange={value => setPhotoDrafts(current => ({ ...current, [request.id]: value }))} onError={setError} disabled={busyId !== null} /><button type="button" disabled={busyId !== null || !Object.hasOwn(photoDrafts, request.id)} className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-50" onClick={() => saveCompletionPhoto(request.id, photoDrafts[request.id])}>{busyId === request.id ? 'Saving…' : 'Save repair photo'}</button></div>}
       </article>)}</div>}</div>
     </section>
   </div>;
