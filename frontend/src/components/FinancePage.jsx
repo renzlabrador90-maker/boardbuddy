@@ -4,7 +4,7 @@ import { Banknote, CalendarDays, CheckCircle2, CircleAlert, CreditCard, Landmark
 import { useAuth } from '../context/useAuth';
 import api from '../services/api';
 import { errorMessage, pesos } from '../services/records';
-import { EmptySection, SectionCard } from './AppUI';
+import { EmptySection, PageBanner, SectionCard } from './AppUI';
 import { Field, Notice, buttonClass, secondaryClass, inputClass } from './RecordForm';
 import StatusBadge from './StatusBadge';
 import PaymentReceipt from './PaymentReceipt';
@@ -69,7 +69,7 @@ export default function FinancePage() {
   const pendingPayments = data?.payments.filter(item => item.status === 'Pending') || [];
 
   return <div className="space-y-6">
-    <header className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-700">Finances</p><h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0b2545] sm:text-3xl">Billing & Payments</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{owner ? 'Manage bills, review payments, and keep your records in one place.' : 'See your bills, record a payment, and check its status.'}</p></div><button type="button" className={`${secondaryClass} inline-flex items-center gap-2 bg-white`} disabled={loading || busy} onClick={() => { setError(''); setLoading(true); setAttempt(value => value + 1); }}><RefreshCw size={16} aria-hidden="true" />Refresh records</button></header>
+    <PageBanner eyebrow="Finances" title="Billing & Payments" description={owner ? 'Manage bills, review payments, and keep your records in one place.' : 'See your bills, record a payment, and check its status.'} action={<button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50" disabled={loading || busy} onClick={() => { setError(''); setLoading(true); setAttempt(value => value + 1); }}><RefreshCw size={16} aria-hidden="true" />Refresh records</button>} />
     <Notice error={error} message={message} />
     <nav aria-label="Billing sections" className="flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">{tabs.map(item => <Link key={item.id} to={`/billing?tab=${item.id}`} aria-current={tab === item.id ? 'page' : undefined} className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${tab === item.id ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800'}`}>{item.label}{item.id === 'verify' && pendingPayments.length > 0 && <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${tab === item.id ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'}`}>{pendingPayments.length}</span>}</Link>)}</nav>
     {loading ? <p role="status" className="text-sm text-slate-600">Loading financial records…</p> : !data ? <button type="button" className={secondaryClass} onClick={() => { setError(''); setLoading(true); setAttempt(value => value + 1); }}>Try again</button> : <>
