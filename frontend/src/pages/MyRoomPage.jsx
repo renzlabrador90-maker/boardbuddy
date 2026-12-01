@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, CalendarDays, DoorOpen, MapPin, Phone, Users, Wallet } from 'lucide-react';
 import api from '../services/api';
+import { useAuth } from '../context/useAuth';
 import { PageHeader, SectionCard, EmptySection } from '../components/AppUI';
 import { Notice, buttonClass, secondaryClass } from '../components/RecordForm';
 import { errorMessage, pesos } from '../services/records';
 
 export default function MyRoomPage() {
+  const { user } = useAuth();
   const [room, setRoom] = useState(null);
   const [roommates, setRoommates] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -23,7 +25,7 @@ export default function MyRoomPage() {
   }, [attempt]);
 
   return (
-    <div className="space-y-6 rounded-[28px] border border-white bg-gradient-to-br from-[#effaf9] via-[#f6fafc] to-[#eef3fb] p-4 shadow-sm sm:p-6 lg:p-8">
+    <div className="space-y-6">
       <PageHeader eyebrow="My home" title="My room" description="Your assigned room and boarding house details, all in one place." />
       <Notice error={error} />
       {loading ? <p role="status" className="text-sm text-slate-500">Loading your room…</p> : error ? (
@@ -37,9 +39,9 @@ export default function MyRoomPage() {
         <>
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_12px_30px_rgba(16,55,68,0.08)]">
             {room.photo ? <img src={room.photo} alt={`Your assigned room ${room.room_number}`} className="max-h-96 w-full object-cover" /> : <div className="flex h-40 items-center justify-center bg-gradient-to-r from-[#0b2545] to-brand-800 text-white"><DoorOpen size={48} aria-hidden="true" /><span className="ml-4 text-sm">Room photo not added yet</span></div>}
-            <div className="flex flex-wrap items-center justify-between gap-4 p-6">
-              <div><p className="text-sm font-medium text-brand-700">{room.name || 'Your boarding house'}</p><h2 className="mt-1 text-2xl font-bold text-slate-900">Room {room.room_number}</h2></div>
-              <span className="rounded-full bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800">Assigned to you</span>
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 bg-white px-5 py-5 sm:px-6">
+              <div className="flex items-center gap-3"><span className="hidden rounded-xl bg-brand-50 p-3 text-brand-700 sm:inline-flex"><DoorOpen size={23} aria-hidden="true" /></span><div><p className="text-xs font-semibold uppercase tracking-[0.1em] text-brand-700">{room.name || 'Your boarding house'}</p><h2 className="mt-1 text-2xl font-bold text-[#0b2545]">Room {room.room_number}</h2></div></div>
+              <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800"><span className="h-2 w-2 rounded-full bg-brand-600" aria-hidden="true" />Assigned to you</span>
             </div>
           </section>
           <dl className="grid gap-4 sm:grid-cols-3">
@@ -47,21 +49,22 @@ export default function MyRoomPage() {
             <Detail icon={CalendarDays} label="Move-in date" value={room.move_in_date} tone="blue" />
             <Detail icon={Users} label="Room capacity" value={`${room.capacity} ${Number(room.capacity) === 1 ? 'person' : 'people'}`} tone="navy" />
           </dl>
-          <SectionCard title="My roommates" description="People currently assigned to the same room as you.">
-            {!roommates.length ? <EmptySection icon={Users} title="No roommates right now" description="Other tenants assigned to your room will appear here." /> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{roommates.map((person, index) => <article key={`${person.full_name}-${person.move_in_date}-${index}`} className="flex min-w-0 items-center gap-4 rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-4 shadow-sm">
-              {person.photo ? <img src={person.photo} alt={`${person.full_name}'s profile`} className="h-14 w-14 shrink-0 rounded-2xl object-cover" /> : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand-700 text-lg font-bold text-white" aria-label={`${person.full_name} has no profile photo`}>{person.full_name.trim().charAt(0).toUpperCase()}</span>}
-              <div className="min-w-0"><h3 className="break-words font-semibold text-slate-900">{person.full_name}</h3><p className="mt-1 text-xs text-slate-600">Roommate · Since {person.move_in_date}</p></div>
-            </article>)}</div>}
-          </SectionCard>
+          <RoomPanel title="Room occupants" description="People currently assigned to this room.">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <OccupantCard person={{ full_name: user.full_name, photo: user.photo, move_in_date: room.move_in_date }} isYou />
+              {roommates.map((person, index) => <OccupantCard key={`${person.full_name}-${person.move_in_date}-${index}`} person={person} />)}
+            </div>
+            {!roommates.length && <p className="mt-4 text-sm text-slate-600">No roommates right now. Other tenants assigned to this room will appear here.</p>}
+          </RoomPanel>
           <div className="grid gap-6 lg:grid-cols-2">
-            <SectionCard title="Boarding house details" description="Contact your landlord if any details need updating.">
+            <RoomPanel title="Boarding house details" description="Contact your landlord if any details need updating.">
               <div className="space-y-4 text-sm text-slate-700">
                 <p className="flex gap-3"><Building2 className="shrink-0 text-brand-700" size={20} aria-hidden="true" />{room.name || 'Name not provided'}</p>
                 <p className="flex gap-3"><MapPin className="shrink-0 text-brand-700" size={20} aria-hidden="true" />{room.address || 'Address not provided'}</p>
                 <p className="flex gap-3"><Phone className="shrink-0 text-brand-700" size={20} aria-hidden="true" />{room.phone || 'Contact number not provided'}</p>
               </div>
-            </SectionCard>
-            <SectionCard title="Boarding House Rules"><p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-600">{room.house_rules || 'Your landlord has not added house rules yet.'}</p></SectionCard>
+            </RoomPanel>
+            <RoomPanel title="Boarding House Rules"><p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">{room.house_rules || 'Your landlord has not added house rules yet.'}</p></RoomPanel>
           </div>
         </>
       )}
@@ -70,6 +73,22 @@ export default function MyRoomPage() {
 }
 
 function Detail({ icon: Icon, label, value, tone }) {
-  const colors = { teal: 'border-brand-100 bg-gradient-to-br from-[#e8f8f4] to-white', blue: 'border-sky-100 bg-gradient-to-br from-[#ecf6fc] to-white', navy: 'border-slate-200 bg-gradient-to-br from-[#eef2f8] to-white' };
-  return <div className={`rounded-2xl border p-5 shadow-sm ${colors[tone]}`}><dt className="flex items-center gap-2 text-sm font-medium text-slate-600"><span className="rounded-lg bg-white/80 p-2 text-brand-700"><Icon size={18} aria-hidden="true" /></span>{label}</dt><dd className="mt-3 break-words text-xl font-bold text-slate-900">{value}</dd></div>;
+  const colors = {
+    teal: { card: 'border-[#12695f] bg-gradient-to-br from-[#0b7669] to-[#105d5c] text-white', icon: 'bg-white/15 text-white', label: 'text-white/85' },
+    blue: { card: 'border-[#172b48] bg-gradient-to-br from-[#111e35] to-[#1b304e] text-white', icon: 'bg-white/15 text-white', label: 'text-white/85' },
+    navy: { card: 'border-brand-100 bg-gradient-to-br from-[#d9f3ed] to-[#edf9f6] text-[#174a50]', icon: 'bg-brand-700 text-white', label: 'text-[#285c60]' },
+  };
+  const style = colors[tone];
+  return <div className={`min-h-36 rounded-2xl border p-5 shadow-[0_10px_25px_rgba(15,35,55,0.10)] ${style.card}`}><dt className={`flex items-center justify-between gap-3 text-sm font-semibold ${style.label}`}>{label}<span className={`rounded-xl p-2.5 ${style.icon}`}><Icon size={19} aria-hidden="true" /></span></dt><dd className="mt-5 break-words text-2xl font-bold tracking-tight">{value}</dd></div>;
+}
+
+function RoomPanel({ title, description, children }) {
+  return <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-100 bg-[#f8fbfa] px-5 py-4 sm:px-6"><h2 className="text-base font-bold text-[#0b2545] sm:text-lg">{title}</h2>{description && <p className="mt-1 text-sm text-slate-600">{description}</p>}</div><div className="p-5 sm:p-6">{children}</div></section>;
+}
+
+function OccupantCard({ person, isYou = false }) {
+  return <article className="flex min-w-0 items-center gap-4 rounded-2xl border border-brand-100 bg-[#eaf8f4] p-4">
+    {person.photo ? <img src={person.photo} alt={`${person.full_name}'s profile`} className="h-14 w-14 shrink-0 rounded-2xl object-cover" /> : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand-700 text-lg font-bold text-white" aria-label={`${person.full_name} has no profile photo`}>{person.full_name.trim().charAt(0).toUpperCase()}</span>}
+    <div className="min-w-0"><h3 className="break-words font-semibold text-slate-900">{person.full_name}</h3><p className="mt-1 text-xs text-slate-600">{isYou ? 'You' : 'Roommate'} · Since {person.move_in_date}</p></div>
+  </article>;
 }
