@@ -1,6 +1,20 @@
 import { ArrowRight, Inbox } from "lucide-react";
 import { Link } from "react-router-dom";
 
+export function PageBanner({ eyebrow, title, description, action, children }) {
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-5 rounded-[24px] bg-gradient-to-r from-[#0b2545] via-[#0b4350] to-[#0e766f] p-6 text-white shadow-[0_14px_30px_rgba(11,37,69,0.15)] sm:p-8">
+      <div className="min-w-0 max-w-2xl">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-100">{eyebrow}</p>
+        <h1 className="mt-3 break-words text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+        <p className="mt-2 text-sm leading-6 text-white/85">{description}</p>
+        {children && <div className="mt-4">{children}</div>}
+      </div>
+      {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
+    </header>
+  );
+}
+
 export function PageHeader({ eyebrow, title, description }) {
   return (
     <div className="mb-7">
