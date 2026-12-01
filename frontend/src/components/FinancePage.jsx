@@ -12,9 +12,9 @@ import PaymentReceipt from './PaymentReceipt';
 const emptyBill = { assignment_id: '', title: 'Monthly rent', billing_period: '', amount: '', due_date: '' };
 const emptyPayment = () => ({ bill_id: '', amount: '', method: 'Cash', reference: '', submission_key: crypto.randomUUID() });
 const methods = [
-  { name: 'Cash', icon: Banknote, description: 'Hand payment to your landlord.' },
-  { name: 'GCash', icon: Smartphone, description: 'Use the details your landlord provides.' },
-  { name: 'Bank Transfer', icon: Landmark, description: 'Use the account details your landlord provides.' },
+  { name: 'Cash', icon: Banknote, description: 'Hand payment to your landlord.', card: 'border-[#b9e2d1] bg-gradient-to-br from-[#e6f6ee] to-[#f5fbf7] text-[#194b3c]', iconStyle: 'bg-[#ccebdc] text-[#176348]' },
+  { name: 'GCash', icon: Smartphone, description: 'Use the details your landlord provides.', card: 'border-[#bddcf0] bg-gradient-to-br from-[#e5f3fb] to-[#f5fafe] text-[#194b6c]', iconStyle: 'bg-[#d0e8f8] text-[#23658d]' },
+  { name: 'Bank Transfer', icon: Landmark, description: 'Use the account details your landlord provides.', card: 'border-[#cbd7e9] bg-gradient-to-br from-[#e9eef8] to-[#f6f8fc] text-[#2b4668]', iconStyle: 'bg-[#d9e3f2] text-[#3c5b83]' },
 ];
 
 export default function FinancePage() {
@@ -138,10 +138,21 @@ function Filter({ value, onChange, options }) {
 }
 
 function PaymentMethodCards({ owner = false, selected, onSelect, busy = false }) {
-  return <SectionCard title="Payment methods" description={owner ? 'Tenants can record payments using these methods. Review each submission after receiving the money.' : 'Choose how you will pay your landlord. You can choose a method before a bill is issued.'}><div className="grid gap-3 sm:grid-cols-3">{methods.map(({ name, icon: Icon, description }) => {
+  return <SectionCard title="Payment methods" description={owner ? 'Tenants can record payments using these methods. Review each submission after receiving the money.' : 'Choose how you will pay your landlord. You can choose a method before a bill is issued.'}><div className="grid gap-4 sm:grid-cols-3">{methods.map(({ name, icon: Icon, description, card, iconStyle }) => {
     const active = !owner && selected === name;
     const Tag = owner ? 'div' : 'button';
-    return <Tag key={name} {...(owner ? {} : { type: 'button', disabled: busy, 'aria-pressed': active, onClick: () => onSelect(name) })} className={`min-h-36 rounded-2xl border p-5 text-left shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${active ? 'border-brand-700 bg-[#e1f5ef] text-brand-900 ring-2 ring-brand-600/20' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-brand-100 hover:bg-brand-50'}`}><span className={`inline-flex rounded-xl p-2.5 ${active ? 'bg-brand-700 text-white' : 'bg-white text-brand-700'}`}><Icon size={22} aria-hidden="true" /></span><span className="mt-3 block font-bold">{name}</span><span className="mt-1 block text-xs leading-5">{description}</span></Tag>;
+    return <Tag
+      key={name}
+      {...(owner ? {} : { type: 'button', disabled: busy, 'aria-pressed': active, onClick: () => onSelect(name) })}
+      className={`flex min-h-48 flex-col rounded-2xl border p-5 text-left shadow-sm ${card} ${owner ? '' : 'transition duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-70'} ${active ? 'ring-2 ring-brand-700 ring-offset-2' : ''}`}
+    >
+      <span className="flex w-full items-start justify-between gap-3">
+        <span className={`inline-flex rounded-xl p-3 ${iconStyle}`}><Icon size={24} aria-hidden="true" /></span>
+        {active && <span className="inline-flex items-center gap-1 rounded-full bg-brand-700 px-2.5 py-1 text-xs font-semibold text-white"><CheckCircle2 size={14} aria-hidden="true" />Selected</span>}
+      </span>
+      <span className="mt-4 block text-lg font-bold">{name}</span>
+      <span className="mt-1 block text-sm leading-5 opacity-85">{description}</span>
+    </Tag>;
   })}</div></SectionCard>;
 }
 
