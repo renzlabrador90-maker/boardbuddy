@@ -69,7 +69,7 @@ export default function LoginPage() {
           <div className="mt-10 hidden lg:block">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-300">● All in one place</p>
             <h2 className="mt-4 max-w-md text-4xl font-bold leading-tight tracking-tight">Manage rooms, payments, and updates with ease.</h2>
-            <p className="mt-5 max-w-md text-base leading-7 text-slate-100">Everything you need for your BoardBuddy account is here.</p>
+            <p className="mt-5 max-w-md text-base leading-7 text-slate-100">Everything you need for your BoardingHouse is here.</p>
           </div>
         </div>
 
