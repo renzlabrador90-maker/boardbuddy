@@ -17,7 +17,31 @@ export default function ProfilePage(){
   async function respond(id,action){setBusy(true);setError('');setMessage('');try{await api.post('/invitations/'+id+'/respond',{action});setTenancy((await api.get('/tenancy')).data);setMessage('Room invitation '+action+'.');}catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
   const assignment=tenancy.assignment;
   if(user.role==='tenant') return <TenantProfile user={user} form={form} setForm={setForm} tenancy={tenancy} assignment={assignment} loading={loading} busy={busy} error={error} message={message} setError={setError} onSave={save} onRespond={respond} />;
-  return <div><PageHeader eyebrow="Account" title="My profile" description="Update your details and profile photo." /><ProfileBanner user={user} /><Notice error={error} message={message}/>{loading?<p role="status">Loading profile…</p>:form && <div className="grid gap-6 xl:grid-cols-2"><SectionCard title="Account information" description={user.email+' · '+user.role}><form onSubmit={save}><fieldset disabled={busy} className="space-y-5"><PhotoInput label="Profile photo" value={form.photo} onChange={photo=>setForm({...form,photo})} onError={setError} disabled={busy}/><Field label="Full name" required maxLength={150} value={form.full_name} onChange={e=>setForm({...form,full_name:e.target.value})}/><Field label="Contact number" maxLength={30} value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/><button className={buttonClass}>{busy?'Saving…':'Save profile'}</button></fieldset></form></SectionCard>{user.role==='landlord'?<SectionCard title="Your boarding house" description="Manage your property details, photo, and house rules."><Link className={buttonClass} to="/property">View boarding house rules</Link></SectionCard>:<div className="space-y-6"><TenantConnections /><SectionCard title="Room & tenancy">{assignment?<div className="space-y-3 text-sm text-slate-600"><h3 className="text-lg font-semibold text-slate-900">{assignment.name} · Room {assignment.room_number}</h3><p>{assignment.address}</p><p>Contact: {assignment.phone || 'Not provided'}</p><p>Move-in: {assignment.move_in_date}</p><p>Monthly rent: {pesos(assignment.agreed_rent)}</p><h4 className="font-semibold text-slate-900">House rules</h4><p className="whitespace-pre-wrap">{assignment.house_rules || 'No house rules added yet.'}</p></div>:<EmptySection title="No room assigned yet" description="Ask your landlord to invite your account email, then accept the invitation below."/>}</SectionCard><SectionCard title="Room invitations">{!tenancy.invitations.length?<p className="text-sm text-slate-500">No pending invitations.</p>:tenancy.invitations.map(i=><div key={i.id} className="space-y-3 border-b border-slate-100 py-4"><p className="font-semibold">{i.name} · Room {i.room_number}</p><p className="text-sm text-slate-600">Move-in {i.move_in_date} · {pesos(i.agreed_rent)} / month</p><div className="flex gap-3"><button disabled={busy || !!assignment} className={buttonClass} onClick={()=>respond(i.id,'accepted')}>Accept</button><button disabled={busy} className={secondaryClass} onClick={()=>respond(i.id,'declined')}>Decline</button></div>{assignment && <p className="text-xs text-slate-500">You already have an active room. Contact your landlord before accepting another.</p>}</div>)}</SectionCard></div>}</div>}</div>;
+  return <LandlordProfile user={user} form={form} setForm={setForm} loading={loading} busy={busy} error={error} message={message} setError={setError} onSave={save} />;
+}
+
+function LandlordProfile({ user, form, setForm, loading, busy, error, message, setError, onSave }) {
+  return <div className="rounded-[28px] border border-white bg-gradient-to-br from-[#f0faf8] via-[#f7fafc] to-[#eef3fb] p-4 shadow-sm sm:p-6 lg:p-8">
+    <PageHeader eyebrow="Account" title="My profile" description="Keep your account details and profile photo up to date." />
+    <ProfileBanner user={user} />
+    <Notice error={error} message={message} />
+    {loading ? <p role="status" className="text-sm text-slate-600">Loading profile…</p> : form && <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+      <SectionCard title="Account information" description="Edit your name, contact number, and profile photo."><form onSubmit={onSave}><fieldset disabled={busy} className="space-y-5">
+        <PhotoInput label="Profile photo" hint="JPEG or PNG, up to 2 MB. Save your profile to apply the change." value={form.photo} onChange={photo => setForm(current => ({ ...current, photo }))} onError={setError} disabled={busy} profileStyle fallbackInitial={user.full_name.charAt(0).toUpperCase()} />
+        <Field label="Full name" className={profileInputClass} required maxLength={150} value={form.full_name} onChange={event => setForm(current => ({ ...current, full_name: event.target.value }))} />
+        <Field label="Contact number" className={profileInputClass} maxLength={30} value={form.phone} onChange={event => setForm(current => ({ ...current, phone: event.target.value }))} />
+        <div className="border-t border-slate-100 pt-5"><button className={`${buttonClass} min-h-11 px-6 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700`}>{busy ? 'Saving…' : 'Save profile'}</button></div>
+      </fieldset></form></SectionCard>
+      <SectionCard title="Your boarding house" description="Manage your property details, photo, and house rules.">
+        <div className="rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-5">
+          <span className="inline-flex rounded-xl bg-white p-3 text-brand-700 shadow-sm"><Building2 size={22} aria-hidden="true" /></span>
+          <h3 className="mt-4 text-lg font-bold text-[#0b2545]">Boarding house rules</h3>
+          <p className="mt-2 text-sm leading-6 text-slate-600">Keep your boarding house information and rules up to date for your tenants.</p>
+          <Link className={`${buttonClass} mt-5 inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700`} to="/property">View boarding house rules</Link>
+        </div>
+      </SectionCard>
+    </div>}
+  </div>;
 }
 
 function TenantProfile({ user, form, setForm, tenancy, assignment, loading, busy, error, message, setError, onSave, onRespond }) {
