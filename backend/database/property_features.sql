@@ -20,13 +20,17 @@ CREATE TABLE IF NOT EXISTS room_photos (
 CREATE TABLE IF NOT EXISTS tenant_invitations (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   room_id INT UNSIGNED NOT NULL,
-  email VARCHAR(255) NOT NULL,
+  tenant_id INT UNSIGNED NULL,
+  email VARCHAR(255) NULL,
   move_in_date DATE NOT NULL,
   agreed_rent DECIMAL(10,2) NOT NULL,
   status ENUM('pending','accepted','declined','cancelled') NOT NULL DEFAULT 'pending',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (room_id) REFERENCES rooms(id),
-  INDEX (email, status)
+  CONSTRAINT fk_invitations_tenant FOREIGN KEY (tenant_id) REFERENCES users(id),
+  CONSTRAINT chk_invitation_recipient CHECK (tenant_id IS NOT NULL OR email IS NOT NULL),
+  INDEX (email, status),
+  INDEX idx_invitations_tenant (tenant_id, status)
 );
 CREATE TABLE IF NOT EXISTS assignment_details (
   assignment_id INT UNSIGNED PRIMARY KEY,

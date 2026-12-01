@@ -7,7 +7,8 @@ USE boardbuddy;
 CREATE TABLE IF NOT EXISTS users (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   full_name VARCHAR(150) NOT NULL,
-  email VARCHAR(255) NOT NULL,
+  username VARCHAR(30) NULL,
+  email VARCHAR(255) NULL,
   password_hash VARCHAR(255) NULL,
   google_id VARCHAR(255) NULL,
   role ENUM('landlord', 'tenant') NOT NULL,
@@ -15,6 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
+  UNIQUE KEY uq_users_username (username),
   UNIQUE KEY uq_users_email (email),
   UNIQUE KEY uq_users_google_id (google_id),
   CONSTRAINT chk_users_login_method CHECK (
@@ -84,13 +86,17 @@ CREATE TABLE IF NOT EXISTS room_photos (
 CREATE TABLE IF NOT EXISTS tenant_invitations (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   room_id INT UNSIGNED NOT NULL,
-  email VARCHAR(255) NOT NULL,
+  tenant_id INT UNSIGNED NULL,
+  email VARCHAR(255) NULL,
   move_in_date DATE NOT NULL,
   agreed_rent DECIMAL(10,2) NOT NULL,
   status ENUM('pending','accepted','declined','cancelled') NOT NULL DEFAULT 'pending',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (room_id) REFERENCES rooms(id),
-  INDEX (email, status)
+  CONSTRAINT fk_invitations_tenant FOREIGN KEY (tenant_id) REFERENCES users(id),
+  CONSTRAINT chk_invitation_recipient CHECK (tenant_id IS NOT NULL OR email IS NOT NULL),
+  INDEX (email, status),
+  INDEX idx_invitations_tenant (tenant_id, status)
 );
 CREATE TABLE IF NOT EXISTS assignment_details (
   assignment_id INT UNSIGNED PRIMARY KEY,

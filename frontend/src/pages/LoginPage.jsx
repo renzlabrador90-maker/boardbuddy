@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowRight, Building2, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { ArrowRight, Building2, Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
 import { useAuth } from "../context/useAuth";
 import GoogleButton from "../components/GoogleButton";
 import boardingHousePhoto from "../assets/boarding-house-login.jpg";
@@ -9,7 +9,7 @@ import "./LoginPage.css";
 export default function LoginPage() {
   const { user, login, googleSignIn } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [form, setForm] = useState({ identifier: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -24,8 +24,8 @@ export default function LoginPage() {
     e.preventDefault();
     setError("");
 
-    if (!form.email.trim() || !form.password) {
-      setError("Please enter your email and password.");
+    if (!form.identifier.trim() || !form.password) {
+      setError("Please enter your username or email and password.");
       return;
     }
 
@@ -85,10 +85,10 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="login-email" className="mb-2 block text-sm font-semibold text-slate-700">Email address</label>
+              <label htmlFor="login-identifier" className="mb-2 block text-sm font-semibold text-slate-700">Username or email</label>
               <div className="relative">
-                <Mail size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-                <input id="login-email" type="email" name="email" autoComplete="email" required value={form.email} onChange={handleChange} className="login-page__input min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-4 text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" placeholder="you@example.com" />
+                <UserRound size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                <input id="login-identifier" type="text" name="identifier" autoComplete="username" required value={form.identifier} onChange={handleChange} className="login-page__input min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-4 text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" placeholder="Enter your username or email" />
               </div>
             </div>
             <div>
@@ -108,9 +108,10 @@ export default function LoginPage() {
 
           <GoogleButton onCredential={handleGoogle} />
 
-          <div className="mt-7 border-t border-slate-200 pt-6 text-center">
-            <p className="text-sm text-slate-600">New to BoardBuddy?{" "}<Link to="/register" className="font-semibold text-brand-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">Create an account</Link></p>
-            <p className="mt-2 text-xs text-slate-500">Choose Landlord or Tenant when you register.</p>
+          <div className="mt-6 border-t border-slate-200 pt-6 text-center">
+            <p className="mb-3 text-sm text-slate-600">New to BoardBuddy?</p>
+            <Link to="/register" className="login-page__submit flex min-h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-brand-700 to-brand-600 px-4 text-sm font-semibold text-white shadow-[0_10px_20px_rgba(15,118,110,0.2)] hover:shadow-[0_14px_28px_rgba(15,118,110,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">Create an account</Link>
+            <p className="mt-3 text-xs text-slate-500">Choose Landlord or Tenant when you register.</p>
           </div>
         </div>
       </div>

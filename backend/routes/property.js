@@ -27,6 +27,20 @@ function date(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0,10) !== value) fail('Enter a valid date.');
   return value;
 }
+async function invitationRecipient(db, value) {
+  const recipient = text(value, 255, true).toLowerCase();
+  if (recipient.includes('@') && !recipient.startsWith('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) fail('Enter a valid tenant email or username.');
+    const [users] = await db.execute('SELECT id, role FROM users WHERE email=? LIMIT 1', [recipient]);
+    if (users.length && users[0].role !== 'tenant') fail('This account is not a tenant account.');
+    return { tenantId: users[0]?.id || null, email: recipient };
+  }
+  const username = recipient.startsWith('@') ? recipient.slice(1) : recipient;
+  if (!/^[a-z0-9_]{3,30}$/.test(username)) fail('Enter a valid tenant email or username.');
+  const [users] = await db.execute('SELECT id, email, role FROM users WHERE username=? LIMIT 1', [username]);
+  if (!users.length || users[0].role !== 'tenant') fail('No tenant account has this username.', 404);
+  return { tenantId: users[0].id, email: users[0].email };
+}
 async function transaction(work) {
   const db = await pool.getConnection();
   try { await db.beginTransaction(); const result = await work(db); await db.commit(); return result; }
@@ -86,20 +100,20 @@ async function saveRoom(req,res) {
   }); res.json({id,message:'Room saved.'});
 }
 router.get('/tenants',landlord,async (req,res) => {
-  const [tenants]=await pool.execute('SELECT a.id,u.full_name,u.email,u.phone,(SELECT p.photo FROM user_profiles p WHERE p.user_id=u.id) AS photo,r.room_number,DATE_FORMAT(a.move_in_date,"%Y-%m-%d") AS move_in_date,d.agreed_rent FROM room_assignments a JOIN users u ON u.id=a.tenant_id JOIN rooms r ON r.id=a.room_id LEFT JOIN assignment_details d ON d.assignment_id=a.id WHERE r.landlord_id=? AND a.move_out_date IS NULL',[req.user.id]);
-  const [invitations]=await pool.execute('SELECT i.*,r.room_number FROM tenant_invitations i JOIN rooms r ON r.id=i.room_id WHERE r.landlord_id=? AND i.status="pending"',[req.user.id]); res.json({tenants,invitations});
+  const [tenants]=await pool.execute('SELECT a.id,u.full_name,u.username,u.email,u.phone,(SELECT p.photo FROM user_profiles p WHERE p.user_id=u.id) AS photo,r.room_number,DATE_FORMAT(a.move_in_date,"%Y-%m-%d") AS move_in_date,d.agreed_rent FROM room_assignments a JOIN users u ON u.id=a.tenant_id JOIN rooms r ON r.id=a.room_id LEFT JOIN assignment_details d ON d.assignment_id=a.id WHERE r.landlord_id=? AND a.move_out_date IS NULL',[req.user.id]);
+  const [invitations]=await pool.execute('SELECT i.*,u.username,r.room_number FROM tenant_invitations i LEFT JOIN users u ON u.id=i.tenant_id JOIN rooms r ON r.id=i.room_id WHERE r.landlord_id=? AND i.status="pending"',[req.user.id]); res.json({tenants,invitations});
 });
 router.post('/invitations',landlord,async (req,res) => {
-  const b=req.body,email=text(b.email,255,true).toLowerCase(), start=date(b.move_in_date),rent=money(b.agreed_rent);
+  const b=req.body,start=date(b.move_in_date),rent=money(b.agreed_rent);
   if (!Number.isSafeInteger(Number(b.room_id)) || Number(b.room_id)<1) fail('Choose a room.');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Enter a valid tenant email.');
   await transaction(async db => {
     const [rooms]=await db.execute('SELECT id FROM rooms WHERE id=? AND landlord_id=? FOR UPDATE',[b.room_id,req.user.id]);
     if (!rooms.length) fail('Room not found.',404);
-    const [existing]=await db.execute('SELECT id FROM tenant_invitations WHERE room_id=? AND email=? AND status="pending"',[b.room_id,email]);
+    const { tenantId, email } = await invitationRecipient(db, b.recipient ?? b.email);
+    const [existing]=await db.execute('SELECT id FROM tenant_invitations WHERE room_id=? AND status="pending" AND (tenant_id=? OR email=?)',[b.room_id,tenantId,email]);
     if (existing.length) fail('This tenant already has a pending invitation for this room.',409);
-    await db.execute('INSERT INTO tenant_invitations(room_id,email,move_in_date,agreed_rent) VALUES (?,?,?,?)',[b.room_id,email,start,rent]);
-  }); res.status(201).json({message:'Invitation created. The tenant can accept it on their Profile page using this email.'});
+    await db.execute('INSERT INTO tenant_invitations(room_id,tenant_id,email,move_in_date,agreed_rent) VALUES (?,?,?,?,?)',[b.room_id,tenantId,email,start,rent]);
+  }); res.status(201).json({message:'Invitation created. The tenant can accept it on their Profile page.'});
 });
 router.get('/tenancy',requireRole('tenant'),async (req,res) => {
   const [assignments]=await pool.execute('SELECT a.room_id,r.room_number,r.capacity,rp.photo,DATE_FORMAT(a.move_in_date,"%Y-%m-%d") AS move_in_date,d.agreed_rent,p.name,p.address,p.phone,p.house_rules FROM room_assignments a JOIN rooms r ON r.id=a.room_id LEFT JOIN room_photos rp ON rp.room_id=r.id LEFT JOIN properties p ON p.landlord_id=r.landlord_id LEFT JOIN assignment_details d ON d.assignment_id=a.id WHERE a.tenant_id=? AND a.move_out_date IS NULL',[req.user.id]);
@@ -108,7 +122,7 @@ router.get('/tenancy',requireRole('tenant'),async (req,res) => {
     LEFT JOIN user_profiles p ON p.user_id=u.id
     WHERE a.room_id=? AND a.tenant_id<>? AND a.move_out_date IS NULL
     ORDER BY u.full_name,u.id`,[assignments[0].room_id,req.user.id]) : [[]];
-  const [invitations]=await pool.execute('SELECT i.id,i.agreed_rent,DATE_FORMAT(i.move_in_date,"%Y-%m-%d") AS move_in_date,r.room_number,p.name FROM tenant_invitations i JOIN rooms r ON r.id=i.room_id JOIN properties p ON p.landlord_id=r.landlord_id WHERE i.email=? AND i.status="pending"',[req.user.email]);
+  const [invitations]=await pool.execute('SELECT i.id,i.agreed_rent,DATE_FORMAT(i.move_in_date,"%Y-%m-%d") AS move_in_date,r.room_number,p.name FROM tenant_invitations i JOIN rooms r ON r.id=i.room_id JOIN properties p ON p.landlord_id=r.landlord_id WHERE i.status="pending" AND (i.tenant_id=? OR (i.tenant_id IS NULL AND i.email=?))',[req.user.id,req.user.email]);
   const assignment=assignments[0] || null;
   if (assignment) delete assignment.room_id;
   res.json({assignment,roommates,invitations});
@@ -117,7 +131,7 @@ router.post('/invitations/:id/respond',requireRole('tenant'),async (req,res) => 
   const action=req.body.action;
   if (!['accepted','declined'].includes(action)) fail('Choose accept or decline.');
   await transaction(async db => {
-    const [rows]=await db.execute('SELECT * FROM tenant_invitations WHERE id=? AND email=? AND status="pending" FOR UPDATE',[req.params.id,req.user.email]);
+    const [rows]=await db.execute('SELECT * FROM tenant_invitations WHERE id=? AND status="pending" AND (tenant_id=? OR (tenant_id IS NULL AND email=?)) FOR UPDATE',[req.params.id,req.user.id,req.user.email]);
     if (!rows.length) fail('Invitation is no longer available.',404);
     const invite=rows[0];
     if (action==='accepted') {

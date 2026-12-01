@@ -18,7 +18,7 @@ router.post('/code', landlord, async (req,res) => {
 });
 router.get('/',async (req,res) => {
   const owner=req.user.role==='landlord';
-  const [rows]=await pool.execute(`SELECT j.id,j.status,j.created_at,u.full_name,u.email,p.photo,h.name AS property_name FROM property_join_requests j JOIN users u ON u.id=j.tenant_id LEFT JOIN user_profiles p ON p.user_id=u.id JOIN properties h ON h.landlord_id=j.landlord_id WHERE j.${owner?'landlord_id':'tenant_id'}=? ORDER BY j.created_at DESC`,[req.user.id]);
+  const [rows]=await pool.execute(`SELECT j.id,j.status,j.created_at,u.full_name,u.username,u.email,p.photo,h.name AS property_name FROM property_join_requests j JOIN users u ON u.id=j.tenant_id LEFT JOIN user_profiles p ON p.user_id=u.id JOIN properties h ON h.landlord_id=j.landlord_id WHERE j.${owner?'landlord_id':'tenant_id'}=? ORDER BY j.created_at DESC`,[req.user.id]);
   res.json(rows);
 });
 router.post('/',tenant,async (req,res) => {
@@ -47,16 +47,16 @@ router.post('/:id/respond',landlord,async (req,res) => {
       if(counts[0].n>=rooms[0].capacity){await db.rollback();return res.status(409).json({message:'This room is full.'});}
       const [active]=await db.execute('SELECT id FROM room_assignments WHERE tenant_id=? AND move_out_date IS NULL',[requests[0].tenant_id]);
       if(active.length){await db.rollback();return res.status(409).json({message:'This tenant already has an active room.'});}
-      const [pending]=await db.execute('SELECT id FROM tenant_invitations WHERE room_id=? AND email=? AND status="pending"',[room_id,requests[0].email]);
+      const [pending]=await db.execute('SELECT id FROM tenant_invitations WHERE room_id=? AND status="pending" AND (tenant_id=? OR email=?)',[room_id,requests[0].tenant_id,requests[0].email]);
       if(pending.length){await db.rollback();return res.status(409).json({message:'This tenant already has a pending invitation to this room.'});}
-      await db.execute('INSERT INTO tenant_invitations(room_id,email,move_in_date,agreed_rent) VALUES (?,?,?,?)',[room_id,requests[0].email,move_in_date,agreed_rent]);
+      await db.execute('INSERT INTO tenant_invitations(room_id,tenant_id,email,move_in_date,agreed_rent) VALUES (?,?,?,?,?)',[room_id,requests[0].tenant_id,requests[0].email,move_in_date,agreed_rent]);
     }
     await db.execute('UPDATE property_join_requests SET status=? WHERE id=?',[action,req.params.id]);
     await db.commit();res.json({message:action==='approved'?'Approved. The tenant can now accept the room and rent on their Profile page.':'Request declined.'});
   } catch(error){await db.rollback();throw error;} finally {db.release();}
 });
 router.get('/past',landlord,async (req,res) => {
-  const [rows]=await pool.execute('SELECT a.id,u.full_name,u.email,p.photo,r.room_number,DATE_FORMAT(a.move_out_date,"%Y-%m-%d") AS move_out_date FROM room_assignments a JOIN rooms r ON r.id=a.room_id JOIN users u ON u.id=a.tenant_id LEFT JOIN user_profiles p ON p.user_id=u.id WHERE r.landlord_id=? AND a.move_out_date IS NOT NULL ORDER BY a.move_out_date DESC',[req.user.id]);res.json(rows);
+  const [rows]=await pool.execute('SELECT a.id,u.full_name,u.username,u.email,p.photo,r.room_number,DATE_FORMAT(a.move_out_date,"%Y-%m-%d") AS move_out_date FROM room_assignments a JOIN rooms r ON r.id=a.room_id JOIN users u ON u.id=a.tenant_id LEFT JOIN user_profiles p ON p.user_id=u.id WHERE r.landlord_id=? AND a.move_out_date IS NOT NULL ORDER BY a.move_out_date DESC',[req.user.id]);res.json(rows);
 });
 router.use((error,_req,res,_next)=>{if(error.code==='ER_DUP_ENTRY')return res.status(409).json({message:'You already sent a request to this boarding house. Contact the landlord for an update.'});console.error('Connection API:',error.code);res.status(500).json({message:'Unable to process the request. Please try again.'});});
 module.exports=router;

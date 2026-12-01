@@ -22,7 +22,7 @@ async function requireAuth(req, res, next) {
   }
 
   const [rows] = await pool.execute(
-    "SELECT id, full_name, email, role FROM users WHERE id = ?",
+    "SELECT id, full_name, username, email, role FROM users WHERE id = ?",
     [userId]
   );
   if (rows.length === 0) {

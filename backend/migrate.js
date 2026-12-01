@@ -7,6 +7,23 @@ async function migrate() {
       const sql = fs.readFileSync(path.join(__dirname, 'database', file), 'utf8');
       for (const statement of sql.split(';').filter(s => s.trim())) await pool.query(statement);
     }
+    const [usernameColumns] = await pool.query("SHOW COLUMNS FROM users LIKE 'username'");
+    if (!usernameColumns.length) await pool.query('ALTER TABLE users ADD COLUMN username VARCHAR(30) NULL AFTER full_name');
+    const [emailColumns] = await pool.query("SHOW COLUMNS FROM users LIKE 'email'");
+    if (emailColumns[0].Null === 'NO') await pool.query('ALTER TABLE users MODIFY COLUMN email VARCHAR(255) NULL');
+    const [usernameIndexes] = await pool.query("SHOW INDEX FROM users WHERE Key_name = 'uq_users_username'");
+    if (!usernameIndexes.length) await pool.query('ALTER TABLE users ADD UNIQUE KEY uq_users_username (username)');
+
+    const [tenantIdColumns] = await pool.query("SHOW COLUMNS FROM tenant_invitations LIKE 'tenant_id'");
+    if (!tenantIdColumns.length) await pool.query('ALTER TABLE tenant_invitations ADD COLUMN tenant_id INT UNSIGNED NULL AFTER room_id');
+    const [inviteEmailColumns] = await pool.query("SHOW COLUMNS FROM tenant_invitations LIKE 'email'");
+    if (inviteEmailColumns[0].Null === 'NO') await pool.query('ALTER TABLE tenant_invitations MODIFY COLUMN email VARCHAR(255) NULL');
+    const [tenantIndexes] = await pool.query("SHOW INDEX FROM tenant_invitations WHERE Key_name = 'idx_invitations_tenant'");
+    if (!tenantIndexes.length) await pool.query('ALTER TABLE tenant_invitations ADD INDEX idx_invitations_tenant (tenant_id, status)');
+    const [tenantForeignKeys] = await pool.query("SELECT CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tenant_invitations' AND CONSTRAINT_NAME = 'fk_invitations_tenant'");
+    if (!tenantForeignKeys.length) await pool.query('ALTER TABLE tenant_invitations ADD CONSTRAINT fk_invitations_tenant FOREIGN KEY (tenant_id) REFERENCES users(id)');
+    const [recipientChecks] = await pool.query("SELECT CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tenant_invitations' AND CONSTRAINT_NAME = 'chk_invitation_recipient'");
+    if (!recipientChecks.length) await pool.query('ALTER TABLE tenant_invitations ADD CONSTRAINT chk_invitation_recipient CHECK (tenant_id IS NOT NULL OR email IS NOT NULL)');
     console.log('BoardBuddy feature tables are ready. Existing records were kept.');
   } finally { await pool.end(); }
 }

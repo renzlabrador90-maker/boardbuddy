@@ -19,6 +19,11 @@ async function checkDatabase() {
     if (missing.length > 0) {
       throw new Error(`Missing tables: ${missing.join(", ")}. Run database/schema.sql for a new database, then npm run db:migrate.`);
     }
+    const [accountColumns] = await pool.query("SELECT TABLE_NAME, COLUMN_NAME, IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND ((TABLE_NAME = 'users' AND COLUMN_NAME IN ('username', 'email')) OR (TABLE_NAME = 'tenant_invitations' AND COLUMN_NAME IN ('tenant_id', 'email')))");
+    const accountColumn = (table, column) => accountColumns.find(row => row.TABLE_NAME === table && row.COLUMN_NAME === column);
+    if (!accountColumn('users', 'username') || accountColumn('users', 'email')?.IS_NULLABLE !== 'YES' || !accountColumn('tenant_invitations', 'tenant_id') || accountColumn('tenant_invitations', 'email')?.IS_NULLABLE !== 'YES') {
+      throw new Error('Account tables need an update. Run npm run db:migrate.');
+    }
     console.log("BoardBuddy tables are ready.");
   } catch (error) {
     console.error(`Database check failed: ${error.message}`);

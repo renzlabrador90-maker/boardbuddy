@@ -16,6 +16,7 @@ function publicUser(user) {
   return {
     id: user.id,
     full_name: user.full_name,
+    username: user.username,
     email: user.email,
     role: user.role,
   };
@@ -31,14 +32,27 @@ function makeToken(userId) {
 }
 
 router.post("/register", async (req, res) => {
-  const { full_name, email, password, role } = req.body || {};
+  const { full_name, username, email, password, role } = req.body || {};
   const name = typeof full_name === "string" ? full_name.trim() : "";
-  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+  const normalizedUsername = typeof username === "string" && username.trim() ? username.trim().toLowerCase() : null;
+  const normalizedEmail = typeof email === "string" && email.trim() ? email.trim().toLowerCase() : null;
 
   if (name.length < 2 || name.length > 150) {
     return res.status(400).json({ message: "Full name must be 2 to 150 characters." });
   }
-  if (normalizedEmail.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+  if (!normalizedUsername && !normalizedEmail) {
+    return res.status(400).json({ message: "Enter a username or email address." });
+  }
+  if (username != null && typeof username !== "string") {
+    return res.status(400).json({ message: "Enter a valid username." });
+  }
+  if (normalizedUsername && !/^[a-z0-9_]{3,30}$/.test(normalizedUsername)) {
+    return res.status(400).json({ message: "Username must be 3 to 30 letters, numbers, or underscores." });
+  }
+  if (email != null && typeof email !== "string") {
+    return res.status(400).json({ message: "Enter a valid email address." });
+  }
+  if (normalizedEmail && (normalizedEmail.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail))) {
     return res.status(400).json({ message: "Enter a valid email address." });
   }
   if (typeof password !== "string" || password.length < 8 || Buffer.byteLength(password) > 72) {
@@ -52,34 +66,36 @@ router.post("/register", async (req, res) => {
   let result;
   try {
     [result] = await pool.execute(
-      "INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, ?)",
-      [name, normalizedEmail, passwordHash, role]
+      "INSERT INTO users (full_name, username, email, password_hash, role) VALUES (?, ?, ?, ?, ?)",
+      [name, normalizedUsername, normalizedEmail, passwordHash, role]
     );
   } catch (error) {
     if (error.code === "ER_DUP_ENTRY") {
-      return res.status(409).json({ message: "Email is already registered." });
+      return res.status(409).json({ message: "Username or email is already registered." });
     }
     throw error;
   }
 
-  const user = { id: result.insertId, full_name: name, email: normalizedEmail, role };
+  const user = { id: result.insertId, full_name: name, username: normalizedUsername, email: normalizedEmail, role };
   res.status(201).json({ token: makeToken(user.id), user });
 });
 
 router.post("/login", async (req, res) => {
-  const { email, password } = req.body || {};
-  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
-  if (!normalizedEmail || typeof password !== "string" || !password) {
-    return res.status(400).json({ message: "Enter your email and password." });
+  const { password } = req.body || {};
+  const identifier = req.body?.identifier ?? req.body?.email;
+  const typedIdentifier = typeof identifier === "string" ? identifier.trim().toLowerCase() : "";
+  const normalizedIdentifier = typedIdentifier.startsWith("@") && !typedIdentifier.slice(1).includes("@") ? typedIdentifier.slice(1) : typedIdentifier;
+  if (!normalizedIdentifier || typeof password !== "string" || !password) {
+    return res.status(400).json({ message: "Enter your username or email and password." });
   }
 
   const [rows] = await pool.execute(
-    "SELECT id, full_name, email, password_hash, role FROM users WHERE email = ? LIMIT 1",
-    [normalizedEmail]
+    "SELECT id, full_name, username, email, password_hash, role FROM users WHERE email = ? OR username = ? LIMIT 1",
+    [normalizedIdentifier, normalizedIdentifier]
   );
   const user = rows[0];
   if (!user || !user.password_hash || !(await bcrypt.compare(password, user.password_hash))) {
-    return res.status(401).json({ message: "Invalid email or password." });
+    return res.status(401).json({ message: "Invalid username, email, or password." });
   }
 
   res.json({ token: makeToken(user.id), user: publicUser(user) });
@@ -117,7 +133,7 @@ router.post("/google", async (req, res) => {
   }
 
   const [googleUsers] = await pool.execute(
-    "SELECT id, full_name, email, role FROM users WHERE google_id = ? LIMIT 1",
+    "SELECT id, full_name, username, email, role FROM users WHERE google_id = ? LIMIT 1",
     [profile.sub]
   );
   if (googleUsers.length > 0) {
@@ -142,7 +158,7 @@ router.post("/google", async (req, res) => {
   let result;
   try {
     [result] = await pool.execute(
-      "INSERT INTO users (full_name, email, password_hash, google_id, role) VALUES (?, ?, NULL, ?, ?)",
+      "INSERT INTO users (full_name, username, email, password_hash, google_id, role) VALUES (?, NULL, ?, NULL, ?, ?)",
       [name, email, profile.sub, role]
     );
   } catch (error) {
@@ -152,7 +168,7 @@ router.post("/google", async (req, res) => {
     throw error;
   }
 
-  const user = { id: result.insertId, full_name: name, email, role };
+  const user = { id: result.insertId, full_name: name, username: null, email, role };
   res.status(201).json({ token: makeToken(user.id), user });
 });
 
