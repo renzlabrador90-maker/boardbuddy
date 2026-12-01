@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Building2, CalendarDays, DoorOpen, MapPin, Phone, Users, Wallet } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/useAuth';
-import { PageHeader, SectionCard, EmptySection } from '../components/AppUI';
+import { PageBanner, SectionCard, EmptySection } from '../components/AppUI';
 import { Notice, buttonClass, secondaryClass } from '../components/RecordForm';
 import { errorMessage, pesos } from '../services/records';
 
@@ -26,7 +26,7 @@ export default function MyRoomPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="My home" title="My room" description="Your assigned room and boarding house details, all in one place." />
+      <PageBanner eyebrow="My home" title="My room" description="Your assigned room and boarding house details, all in one place." />
       <Notice error={error} />
       {loading ? <p role="status" className="text-sm text-slate-500">Loading your room…</p> : error ? (
         <button className={secondaryClass} onClick={() => { setError(''); setLoading(true); setAttempt(a => a + 1); }}>Try again</button>
