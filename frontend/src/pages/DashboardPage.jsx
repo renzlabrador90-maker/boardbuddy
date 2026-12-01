@@ -81,6 +81,39 @@ function OccupancyChart({ overview }) {
   </SectionCard>;
 }
 
+function TenantMetric({ tone, icon: Icon, label, value, hint, status, photo }) {
+  const colors = {
+    teal: 'border-[#c4e9dd] bg-gradient-to-br from-[#e4f5ee] to-[#f6fbf8] text-[#174b3f]',
+    ocean: 'border-[#c0e2e5] bg-gradient-to-br from-[#e3f2f4] to-[#f5fbfc] text-[#174953]',
+    blue: 'border-[#c8def0] bg-gradient-to-br from-[#e7f2fa] to-[#f7fbfe] text-[#204861]',
+    violet: 'border-[#d4dcf0] bg-gradient-to-br from-[#ebeff9] to-[#fafbfe] text-[#31466b]',
+  };
+  return <article className={`flex min-h-52 flex-col rounded-2xl border p-5 shadow-[0_8px_24px_rgba(17,54,72,0.07)] sm:p-6 ${colors[tone]}`}>
+    <div className="flex items-start justify-between gap-3"><p className="text-xs font-bold uppercase tracking-[0.12em] opacity-85">{label}</p>{photo ? <img src={photo} alt={`Room ${value}`} className="h-24 w-28 shrink-0 rounded-xl border-2 border-white object-cover shadow-sm" /> : <span className="rounded-xl bg-white/75 p-3 shadow-sm"><Icon size={22} aria-hidden="true" /></span>}</div>
+    <div className="mt-4 flex flex-wrap items-center gap-2"><p className="break-words text-2xl font-bold tracking-tight sm:text-3xl" aria-label={`${label}: ${value ?? 'no data yet'}`}>{value ?? '—'}</p>{status && <span className="rounded-full border border-current/10 bg-white/70 px-2.5 py-1 text-[11px] font-semibold">{status}</span>}</div>
+    <p className="mt-auto border-t border-current/10 pt-3 text-xs leading-5 opacity-85">{hint}</p>
+  </article>;
+}
+
+function TenantDashboard({ user, firstName, metrics, finance, overview, loading, error, onRefresh }) {
+  return <div className="relative isolate overflow-hidden rounded-[28px] border border-white bg-gradient-to-br from-[#f0faf8] via-[#f7fafc] to-[#edf3fb] p-4 shadow-sm sm:p-6 lg:p-8">
+    <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-64 -z-10 h-80 w-80 rounded-full bg-[#dce9f7] blur-3xl" />
+    <div className="space-y-7">
+      <header className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-700">My home</p><h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0b2545] sm:text-3xl">Dashboard</h1><p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">Your room, bills, and payments at a glance.</p></div><button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-[#0b4350] shadow-sm transition hover:border-brand-300 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50" disabled={loading} onClick={onRefresh}><RefreshCw size={16} aria-hidden="true" />Refresh</button></header>
+      <Notice error={error} />
+      <section className="relative overflow-hidden rounded-[24px] bg-gradient-to-r from-[#0b2545] via-[#0b4350] to-[#0e766f] p-6 text-white shadow-[0_16px_32px_rgba(11,37,69,0.16)] sm:p-8">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full border border-white/15 bg-white/5" />
+        <div className="relative flex flex-wrap items-center justify-between gap-5"><div className="flex min-w-0 flex-wrap items-center gap-5">{user.photo ? <img src={user.photo} alt="Your profile" className="h-20 w-20 rounded-2xl border-4 border-white/70 object-cover shadow-lg" /> : <span aria-hidden="true" className="grid h-20 w-20 place-items-center rounded-2xl border-4 border-white/40 bg-white/15 text-3xl font-bold">{firstName.charAt(0).toUpperCase()}</span>}<div><p className="text-xs font-bold uppercase tracking-[0.14em] text-teal-100">Welcome back</p><h2 className="mt-2 break-words text-2xl font-bold sm:text-3xl">Hi, {firstName}.</h2><p className="mt-1 text-sm leading-6 text-white/85">Here is what is happening with your room and bills.</p></div></div><Link to="/profile" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">View profile<ArrowRight size={16} aria-hidden="true" /></Link></div>
+      </section>
+      {loading ? <p role="status" className="text-sm text-slate-600">Loading dashboard records…</p> : !finance || !overview ? <p role="status" className="text-sm text-slate-600">Dashboard records could not be loaded. Use Refresh to try again.</p> : <>
+        <DashboardAlert finance={finance} landlord={false} />
+        <section aria-labelledby="tenant-summary"><div className="mb-4"><h2 id="tenant-summary" className="text-xl font-bold text-[#0b2545]">At a glance</h2><p className="mt-1 text-sm text-slate-600">Your current room and billing details.</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(metric => <TenantMetric key={metric.label} {...metric} />)}</div></section>
+      </>}
+      <section aria-labelledby="tenant-links"><div className="mb-4"><h2 id="tenant-links" className="text-xl font-bold text-[#0b2545]">Your pages</h2><p className="mt-1 text-sm text-slate-600">Open the details or send a request.</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><DashboardLink to="/my-room" tone="teal" icon={DoorOpen} title="My room" description="Room and house rules" /><DashboardLink to="/billing" tone="ocean" icon={Receipt} title="Billing & Payments" description="Bills, payments, and history" /><DashboardLink to="/maintenance" tone="blue" icon={Wrench} title="Maintenance" description="Repair requests" /><DashboardLink to="/announcements" tone="violet" icon={Bell} title="Announcements" description="Property notices" /></div></section>
+    </div>
+  </div>;
+}
+
 export default function DashboardPage() {
   const { user } = useAuth();
   const landlord = user.role === 'landlord';
@@ -112,6 +145,7 @@ export default function DashboardPage() {
     { label: 'Next bill due', icon: CalendarDays, value: finance?.summary.next_due || (finance ? 'None' : undefined), hint: 'Earliest unpaid due date', status: finance?.summary.next_due ? 'Due date' : 'No dues', tone: 'blue' },
     { label: 'Paid bills', icon: Receipt, value: finance?.summary.paid_bills, hint: 'Fully paid bills', status: 'Total', tone: 'violet' },
   ];
+  if (!landlord) return <TenantDashboard user={user} firstName={firstName} metrics={metrics} finance={finance} overview={overview} loading={loading} error={error} onRefresh={() => { setLoading(true); setError(''); setRefresh(n => n + 1); }} />;
   return <div className="relative isolate overflow-hidden rounded-[28px] border border-white bg-gradient-to-br from-[#effaf9] via-[#f5fafc] to-[#eef3fb] p-4 shadow-sm sm:p-6 lg:p-8">
     <div aria-hidden="true" className="pointer-events-none absolute -left-20 top-72 -z-10 h-80 w-80 rounded-full bg-brand-100/60 blur-3xl" />
     <div className="space-y-7">
