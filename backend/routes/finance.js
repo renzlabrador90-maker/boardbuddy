@@ -17,10 +17,10 @@ function validDate(value) {
 }
 function scope(user) { return user.role==='landlord' ? 'r.landlord_id' : 'a.tenant_id'; }
 const billSelect = `SELECT b.id,b.assignment_id,b.title,b.billing_period,b.amount,DATE_FORMAT(b.due_date,'%Y-%m-%d') AS due_date,
-  DATEDIFF(b.due_date,CURRENT_DATE()) AS days_until_due,u.full_name,r.room_number,
+  DATEDIFF(b.due_date,CURRENT_DATE()) AS days_until_due,u.full_name,profile.photo AS tenant_photo,r.room_number,
   COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.bill_id=b.id AND p.status='Paid'),0) AS paid,
   COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.bill_id=b.id AND p.status='Pending'),0) AS pending
-  FROM bills b JOIN room_assignments a ON a.id=b.assignment_id JOIN rooms r ON r.id=a.room_id JOIN users u ON u.id=a.tenant_id`;
+  FROM bills b JOIN room_assignments a ON a.id=b.assignment_id JOIN rooms r ON r.id=a.room_id JOIN users u ON u.id=a.tenant_id LEFT JOIN user_profiles profile ON profile.user_id=u.id`;
 async function billsFor(user) {
   const [rows]=await pool.execute(`${billSelect} WHERE ${scope(user)}=? ORDER BY b.due_date DESC,b.id DESC`,[user.id]);
   return rows.map(row=>{
