@@ -3,7 +3,7 @@ const path = require('node:path');
 const pool = require('./config/db');
 async function migrate() {
   try {
-    for (const file of ['property_features.sql', 'finance.sql', 'maintenance.sql', 'maintenance_photos.sql', 'announcements.sql']) {
+    for (const file of ['property_features.sql', 'finance.sql', 'maintenance.sql', 'maintenance_photos.sql', 'announcements.sql', 'announcement_comments.sql']) {
       const sql = fs.readFileSync(path.join(__dirname, 'database', file), 'utf8');
       for (const statement of sql.split(';').filter(s => s.trim())) await pool.query(statement);
     }

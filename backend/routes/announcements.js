@@ -4,7 +4,13 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 
 router.use(requireAuth);
 const landlord = requireRole('landlord');
+const tenant = requireRole('tenant');
 function fail(message, status = 400) { throw Object.assign(new Error(message), { status }); }
+function validId(value) {
+  const id = Number(value);
+  if (!Number.isSafeInteger(id) || id < 1) fail('Announcement not found.', 404);
+  return id;
+}
 function announcementInput(body) {
   const title = typeof body?.title === 'string' ? body.title.trim() : '';
   const text = typeof body?.body === 'string' ? body.body.trim() : '';
@@ -27,10 +33,39 @@ router.get('/', async (req, res) => {
   res.json({ announcements });
 });
 
+router.get('/:id/comments', async (req, res) => {
+  const id = validId(req.params.id);
+  const [visible] = req.user.role === 'landlord'
+    ? await pool.execute('SELECT id FROM announcements WHERE id=? AND landlord_id=?', [id, req.user.id])
+    : await pool.execute(`SELECT a.id FROM announcements a WHERE a.id=? AND EXISTS (
+        SELECT 1 FROM room_assignments x JOIN rooms r ON r.id=x.room_id
+        WHERE x.tenant_id=? AND x.move_out_date IS NULL AND r.landlord_id=a.landlord_id
+      )`, [id, req.user.id]);
+  if (!visible.length) fail('Announcement not found.', 404);
+  const [comments] = await pool.execute(`SELECT c.id,c.body,c.created_at,u.full_name AS author,p.photo
+    FROM announcement_comments c JOIN users u ON u.id=c.tenant_id
+    LEFT JOIN user_profiles p ON p.user_id=c.tenant_id
+    WHERE c.announcement_id=? ORDER BY c.created_at ASC,c.id ASC`, [id]);
+  res.json({ comments });
+});
+
 router.post('/', landlord, async (req, res) => {
   const { title, text, pinned } = announcementInput(req.body);
   const [result] = await pool.execute('INSERT INTO announcements(landlord_id,title,body,pinned) VALUES (?,?,?,?)', [req.user.id, title, text, pinned]);
   res.status(201).json({ id: result.insertId, message: 'Announcement posted.' });
+});
+
+router.post('/:id/comments', tenant, async (req, res) => {
+  const id = validId(req.params.id);
+  const body = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
+  if (!body || body.length > 1000) fail('Write a comment of up to 1,000 characters.');
+  const [result] = await pool.execute(`INSERT INTO announcement_comments(announcement_id,tenant_id,body)
+    SELECT a.id,?,? FROM announcements a WHERE a.id=? AND EXISTS (
+      SELECT 1 FROM room_assignments x JOIN rooms r ON r.id=x.room_id
+      WHERE x.tenant_id=? AND x.move_out_date IS NULL AND r.landlord_id=a.landlord_id
+    )`, [req.user.id, body, id, req.user.id]);
+  if (!result.affectedRows) fail('Announcement not found.', 404);
+  res.status(201).json({ id: result.insertId, message: 'Comment posted.' });
 });
 
 router.put('/:id', landlord, async (req, res) => {

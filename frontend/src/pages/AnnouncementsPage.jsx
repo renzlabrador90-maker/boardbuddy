@@ -3,6 +3,7 @@ import { Bell, CalendarDays, Megaphone, Pencil, Pin, RefreshCw, Search, Send } f
 import api from '../services/api';
 import { useAuth } from '../context/useAuth';
 import { EmptySection } from '../components/AppUI';
+import AnnouncementComments from '../components/AnnouncementComments';
 import { Field, Notice, secondaryClass } from '../components/RecordForm';
 import { errorMessage } from '../services/records';
 
@@ -40,6 +41,7 @@ function AnnouncementCard({ item, landlord, busyId, busy, onEdit, onTogglePin, l
           <button type="button" disabled={busy || busyId !== null} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-white px-4 py-2 text-sm font-semibold text-brand-800 transition hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50" onClick={() => onTogglePin(item)}><Pin size={16} aria-hidden="true" />{isPinned ? 'Unpin notice' : 'Pin notice'}</button>
         </div>}
       </div>
+      {landlord && <AnnouncementComments announcementId={item.id} canComment={false} />}
     </div>
   </article>;
 }
@@ -58,6 +60,7 @@ function TenantNoticeCard({ item, loadedAt }) {
       <div className="flex items-start gap-4"><span className={`shrink-0 rounded-xl p-3 ${pinned ? 'bg-brand-700 text-white' : 'bg-[#e4f1f8] text-[#255b76]'}`}>{pinned ? <Pin size={21} aria-hidden="true" /> : <Bell size={21} aria-hidden="true" />}</span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="break-words text-xs font-bold uppercase tracking-[0.1em] text-brand-800">{item.property_name || 'Boarding house'}</p>{pinned && <span className="rounded-full bg-brand-700 px-2.5 py-0.5 text-[11px] font-semibold text-white">Pinned</span>}{recent && <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800">New</span>}</div><h3 className="mt-2 break-words text-lg font-bold leading-snug text-[#0b2545] sm:text-xl">{item.title}</h3><p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-600"><CalendarDays size={14} aria-hidden="true" />{dateLabel(item.created_at)}</p></div></div>
       <div className="mt-5 border-t border-slate-200/80 pt-4"><p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">{longMessage && !expanded ? `${preview}…` : item.body}</p>{longMessage && <button type="button" aria-expanded={expanded} className="mt-3 rounded text-sm font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700" onClick={() => setExpanded(value => !value)}>{expanded ? 'Read less' : 'Read more'}</button>}</div>
       <p className="mt-5 border-t border-slate-200/80 pt-4 text-xs text-slate-600">Posted by <span className="font-semibold text-slate-800">{item.author}</span></p>
+      <AnnouncementComments announcementId={item.id} canComment />
     </div>
   </article>;
 }
