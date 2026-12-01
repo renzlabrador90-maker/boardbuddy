@@ -56,7 +56,43 @@ router.post('/:id/respond',landlord,async (req,res) => {
   } catch(error){await db.rollback();throw error;} finally {db.release();}
 });
 router.get('/past',landlord,async (req,res) => {
-  const [rows]=await pool.execute('SELECT a.id,u.full_name,u.username,u.email,p.photo,r.room_number,DATE_FORMAT(a.move_out_date,"%Y-%m-%d") AS move_out_date FROM room_assignments a JOIN rooms r ON r.id=a.room_id JOIN users u ON u.id=a.tenant_id LEFT JOIN user_profiles p ON p.user_id=u.id WHERE r.landlord_id=? AND a.move_out_date IS NOT NULL ORDER BY a.move_out_date DESC',[req.user.id]);res.json(rows);
+  const [rows]=await pool.execute('SELECT a.id,u.full_name,u.username,u.email,p.photo,r.room_number,DATE_FORMAT(a.move_in_date,"%Y-%m-%d") AS move_in_date,DATE_FORMAT(a.move_out_date,"%Y-%m-%d") AS move_out_date,d.agreed_rent FROM room_assignments a JOIN rooms r ON r.id=a.room_id JOIN users u ON u.id=a.tenant_id LEFT JOIN user_profiles p ON p.user_id=u.id LEFT JOIN assignment_details d ON d.assignment_id=a.id WHERE r.landlord_id=? AND a.move_out_date IS NOT NULL ORDER BY a.move_out_date DESC',[req.user.id]);res.json(rows);
 });
-router.use((error,_req,res,_next)=>{if(error.code==='ER_DUP_ENTRY')return res.status(409).json({message:'You already sent a request to this boarding house. Contact the landlord for an update.'});console.error('Connection API:',error.code);res.status(500).json({message:'Unable to process the request. Please try again.'});});
+function pastError(message,status) { return Object.assign(new Error(message),{status}); }
+function validDate(value) { return typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value; }
+router.put('/past/:id',landlord,async (req,res) => {
+  const {move_in_date,move_out_date,agreed_rent}=req.body || {};
+  if(!validDate(move_in_date) || !validDate(move_out_date) || move_out_date<move_in_date) throw pastError('Enter valid stay dates. Move-out must be on or after move-in.',400);
+  const [today]=await pool.query('SELECT DATE_FORMAT(CURRENT_DATE(), "%Y-%m-%d") AS date');
+  if(move_out_date>today[0].date) throw pastError('Move-out cannot be in the future.',400);
+  if(!/^\d{1,8}(\.\d{1,2})?$/.test(String(agreed_rent))) throw pastError('Enter a valid agreed rent.',400);
+  const db=await pool.getConnection();
+  try {
+    await db.beginTransaction();
+    const [rows]=await db.execute('SELECT a.id,a.tenant_id FROM room_assignments a JOIN rooms r ON r.id=a.room_id WHERE a.id=? AND r.landlord_id=? AND a.move_out_date IS NOT NULL FOR UPDATE',[req.params.id,req.user.id]);
+    if(!rows.length) throw pastError('Past stay not found.',404);
+    const [overlap]=await db.execute('SELECT id FROM room_assignments WHERE tenant_id=? AND id<>? AND move_in_date<=? AND (move_out_date IS NULL OR move_out_date>=?) LIMIT 1',[rows[0].tenant_id,req.params.id,move_out_date,move_in_date]);
+    if(overlap.length) throw pastError('These dates overlap another stay for this tenant.',409);
+    await db.execute('UPDATE room_assignments SET move_in_date=?,move_out_date=? WHERE id=?',[move_in_date,move_out_date,req.params.id]);
+    await db.execute('INSERT INTO assignment_details(assignment_id,agreed_rent) VALUES (?,?) ON DUPLICATE KEY UPDATE agreed_rent=VALUES(agreed_rent)',[req.params.id,agreed_rent]);
+    await db.commit();
+    res.json({message:'Past stay updated.'});
+  } catch(error) { await db.rollback(); throw error; } finally { db.release(); }
+});
+router.delete('/past/:id',landlord,async (req,res) => {
+  const db=await pool.getConnection();
+  try {
+    await db.beginTransaction();
+    const [rows]=await db.execute('SELECT a.id FROM room_assignments a JOIN rooms r ON r.id=a.room_id WHERE a.id=? AND r.landlord_id=? AND a.move_out_date IS NOT NULL FOR UPDATE',[req.params.id,req.user.id]);
+    if(!rows.length) throw pastError('Past stay not found.',404);
+    const [bills]=await db.execute('SELECT id FROM bills WHERE assignment_id=? LIMIT 1',[req.params.id]);
+    const [requests]=await db.execute('SELECT id FROM maintenance_requests WHERE assignment_id=? LIMIT 1',[req.params.id]);
+    if(bills.length || requests.length) throw pastError('This stay has bills or maintenance requests and cannot be deleted.',409);
+    await db.execute('DELETE FROM assignment_details WHERE assignment_id=?',[req.params.id]);
+    await db.execute('DELETE FROM room_assignments WHERE id=?',[req.params.id]);
+    await db.commit();
+    res.json({message:'Past stay deleted. The tenant account was kept.'});
+  } catch(error) { await db.rollback(); throw error; } finally { db.release(); }
+});
+router.use((error,_req,res,_next)=>{if(error.status)return res.status(error.status).json({message:error.message});if(error.code==='ER_ROW_IS_REFERENCED_2')return res.status(409).json({message:'This stay is linked to other records and cannot be deleted.'});if(error.code==='ER_DUP_ENTRY')return res.status(409).json({message:'You already sent a request to this boarding house. Contact the landlord for an update.'});console.error('Connection API:',error.code);res.status(500).json({message:'Unable to process the request. Please try again.'});});
 module.exports=router;
