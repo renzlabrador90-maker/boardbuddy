@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { Building2, CalendarDays, DoorOpen, MapPin, Phone, Wallet } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import api from '../services/api';
-import { PageHeader, SectionCard, EmptySection } from '../components/AppUI';
+import { SectionCard, EmptySection } from '../components/AppUI';
 import { Field, PhotoInput, Notice, buttonClass, secondaryClass } from '../components/RecordForm';
 import { errorMessage, pesos } from '../services/records';
 const profileInputClass = 'mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-100';
@@ -22,7 +22,6 @@ export default function ProfilePage(){
 
 function LandlordProfile({ user, form, setForm, loading, busy, error, message, setError, onSave }) {
   return <div className="rounded-[28px] border border-white bg-gradient-to-br from-[#f0faf8] via-[#f7fafc] to-[#eef3fb] p-4 shadow-sm sm:p-6 lg:p-8">
-    <PageHeader eyebrow="Account" title="My profile" description="Keep your account details and profile photo up to date." />
     <ProfileBanner user={user} />
     <Notice error={error} message={message} />
     {loading ? <p role="status" className="text-sm text-slate-600">Loading profile…</p> : form && <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
@@ -46,7 +45,6 @@ function LandlordProfile({ user, form, setForm, loading, busy, error, message, s
 
 function TenantProfile({ user, form, setForm, tenancy, assignment, loading, busy, error, message, setError, onSave, onRespond }) {
   return <div className="rounded-[28px] border border-white bg-gradient-to-br from-[#f0faf8] via-[#f7fafc] to-[#eef3fb] p-4 shadow-sm sm:p-6 lg:p-8">
-    <PageHeader eyebrow="Account" title="My profile" description="Keep your account details and profile photo up to date." />
     <ProfileBanner user={user} />
     <Notice error={error} message={message} />
     {loading ? <p role="status" className="text-sm text-slate-600">Loading profile…</p> : form && <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">

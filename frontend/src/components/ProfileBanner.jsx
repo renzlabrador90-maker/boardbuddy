@@ -1,8 +1,10 @@
+import { PageBanner } from './AppUI';
+
 export default function ProfileBanner({ user }) {
-  return (
-    <section className="mb-6 flex flex-wrap items-center gap-5 rounded-2xl bg-gradient-to-r from-[#0b2545] to-brand-800 p-6 text-white shadow-sm sm:p-8" aria-label="Your account">
-      {user.photo ? <img src={user.photo} alt={`${user.full_name}'s profile`} className="h-20 w-20 rounded-2xl object-cover ring-4 ring-white/20" /> : <span className="flex h-20 w-20 items-center justify-center rounded-2xl bg-white/15 text-3xl font-bold" aria-hidden="true">{user.full_name.charAt(0).toUpperCase()}</span>}
-      <div className="min-w-0 flex-1"><h2 className="break-words text-2xl font-bold">{user.full_name}</h2><p className="mt-1 break-all text-sm text-white/80">{user.email}</p><span className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold capitalize">{user.role} account</span></div>
-    </section>
-  );
+  return <div className="mb-6">
+    <PageBanner eyebrow="Account" title="My profile" description="Keep your account details and profile photo up to date." action={<div className="flex min-w-0 max-w-full items-center gap-3 rounded-2xl border border-white/20 bg-white/10 p-3 text-white" aria-label="Your account">
+      {user.photo ? <img src={user.photo} alt={`${user.full_name}'s profile`} className="h-14 w-14 shrink-0 rounded-xl object-cover ring-2 ring-white/20" /> : <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white/15 text-2xl font-bold" aria-hidden="true">{user.full_name.charAt(0).toUpperCase()}</span>}
+      <div className="min-w-0"><p className="break-words text-base font-bold">{user.full_name}</p><p className="break-all text-xs text-white/80">{user.email}</p><p className="mt-1 text-xs font-semibold capitalize text-teal-100">{user.role} account</p></div>
+    </div>} />
+  </div>;
 }
