@@ -5,6 +5,14 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 router.use(requireAuth);
 const landlord = requireRole('landlord');
 function fail(message, status = 400) { throw Object.assign(new Error(message), { status }); }
+function announcementInput(body) {
+  const title = typeof body?.title === 'string' ? body.title.trim() : '';
+  const text = typeof body?.body === 'string' ? body.body.trim() : '';
+  if (!title || title.length > 150 || !text || text.length > 10000 || typeof body?.pinned !== 'boolean') {
+    fail('Add a title and message within the length limits.');
+  }
+  return { title, text, pinned: body.pinned };
+}
 
 router.get('/', async (req, res) => {
   const [announcements] = req.user.role === 'landlord'
@@ -20,14 +28,21 @@ router.get('/', async (req, res) => {
 });
 
 router.post('/', landlord, async (req, res) => {
-  const body = req.body || {};
-  const title = typeof body.title === 'string' ? body.title.trim() : '';
-  const text = typeof body.body === 'string' ? body.body.trim() : '';
-  if (!title || title.length > 150 || !text || text.length > 10000 || typeof body.pinned !== 'boolean') {
-    fail('Add a title and message within the length limits.');
-  }
-  const [result] = await pool.execute('INSERT INTO announcements(landlord_id,title,body,pinned) VALUES (?,?,?,?)', [req.user.id, title, text, body.pinned]);
+  const { title, text, pinned } = announcementInput(req.body);
+  const [result] = await pool.execute('INSERT INTO announcements(landlord_id,title,body,pinned) VALUES (?,?,?,?)', [req.user.id, title, text, pinned]);
   res.status(201).json({ id: result.insertId, message: 'Announcement posted.' });
+});
+
+router.put('/:id', landlord, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) fail('Announcement not found.', 404);
+  const { title, text, pinned } = announcementInput(req.body);
+  const [result] = await pool.execute(
+    'UPDATE announcements SET title=?,body=?,pinned=? WHERE id=? AND landlord_id=?',
+    [title, text, pinned, id, req.user.id]
+  );
+  if (!result.affectedRows) fail('Announcement not found.', 404);
+  res.json({ message: 'Announcement updated.' });
 });
 
 router.patch('/:id/pin', landlord, async (req, res) => {
