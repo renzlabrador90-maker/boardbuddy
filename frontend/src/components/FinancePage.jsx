@@ -9,8 +9,11 @@ import { Field, Notice, buttonClass, secondaryClass, inputClass } from './Record
 import StatusBadge from './StatusBadge';
 import PaymentReceipt from './PaymentReceipt';
 
-const emptyBill = { assignment_id: '', title: 'Monthly rent', billing_period: '', amount: '', due_date: '' };
-const emptyPayment = () => ({ bill_id: '', amount: '', method: 'Cash', reference: '', submission_key: crypto.randomUUID() });
+const emptyBill = () => {
+  const today = new Date();
+  return { assignment_id: '', title: 'Monthly rent', billing_period: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`, amount: '', due_date: '' };
+};
+const emptyPayment = () => ({ bill_id: '', amount: null, method: 'Cash', reference: '', submission_key: crypto.randomUUID() });
 const methods = [
   { name: 'Cash', icon: Banknote, description: 'Hand payment to your landlord.', card: 'border-[#b9e2d1] bg-gradient-to-br from-[#e6f6ee] to-[#f5fbf7] text-[#194b3c]', iconStyle: 'bg-[#ccebdc] text-[#176348]' },
   { name: 'GCash', icon: Smartphone, description: 'Use the details your landlord provides.', card: 'border-[#bddcf0] bg-gradient-to-br from-[#e5f3fb] to-[#f5fafe] text-[#194b6c]', iconStyle: 'bg-[#d0e8f8] text-[#23658d]' },
@@ -65,8 +68,24 @@ export default function FinancePage() {
 
   const summary = data?.summary;
   const openBills = data?.bills.filter(bill => Number(bill.available) > 0) || [];
-  const selectedBill = data?.bills.find(bill => String(bill.id) === payment.bill_id);
+  const chosenBill = openBills.find(bill => String(bill.id) === payment.bill_id);
+  const selectedBill = chosenBill || openBills.find(bill => bill.id === summary?.current_bill?.id)
+    || [...openBills].sort((a, b) => a.due_date.localeCompare(b.due_date) || a.id - b.id)[0];
+  const paymentAmount = payment.bill_id && !chosenBill
+    ? String(selectedBill?.available ?? '')
+    : String(payment.amount ?? selectedBill?.available ?? '');
   const pendingPayments = data?.payments.filter(item => item.status === 'Pending') || [];
+  const billTitle = billForm.title.trim();
+  const duplicateBill = Boolean(billForm.assignment_id && billForm.billing_period && billTitle && data?.bills.some(bill =>
+    String(bill.assignment_id) === billForm.assignment_id && bill.billing_period === billForm.billing_period && bill.title.toLowerCase() === billTitle.toLowerCase()
+  ));
+  const billTenant = tenants.find(tenant => String(tenant.id) === billForm.assignment_id);
+  const billMonth = billForm.billing_period
+    ? new Date(`${billForm.billing_period}-01T00:00:00`).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' })
+    : 'Not set';
+  const billDueDate = billForm.due_date
+    ? new Date(`${billForm.due_date}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })
+    : 'Not set';
 
   return <div className="space-y-6">
     <PageBanner eyebrow="Finances" title="Billing & Payments" description={owner ? 'Manage bills, review payments, and keep your records in one place.' : 'See your bills, record a payment, and check its status.'} action={<button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50" disabled={loading || busy} onClick={() => { setError(''); setLoading(true); setAttempt(value => value + 1); }}><RefreshCw size={16} aria-hidden="true" />Refresh records</button>} />
@@ -88,31 +107,57 @@ export default function FinancePage() {
       </section>
       {(summary.overdue > 0 || summary.due_soon > 0) && <div role="status" className={`flex gap-3 rounded-xl border p-4 text-sm ${summary.overdue ? 'border-red-200 bg-red-50 text-red-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}><CircleAlert size={20} className="shrink-0" aria-hidden="true" /><p>{summary.overdue} overdue bill(s). {summary.due_soon} bill(s) due within seven days. Pending payments do not clear a bill until confirmed.</p></div>}
       {tab === 'bills' && <>
-        {owner ? <SectionCard title="Create a bill" description="Choose a current tenant and enter the charge. Rent is suggested from their agreement."><form onSubmit={event => { event.preventDefault(); submit('/finance/bills', billForm, () => setBillForm(emptyBill)); }}><fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <label className="text-sm font-medium text-slate-700">Tenant<select required className={inputClass} value={billForm.assignment_id} onChange={event => { const tenant = tenants.find(item => String(item.id) === event.target.value); setBillForm({ ...billForm, assignment_id: event.target.value, amount: tenant?.agreed_rent ?? '' }); }}><option value="">Choose a tenant</option>{tenants.map(tenant => <option key={tenant.id} value={tenant.id}>{tenant.full_name} · Room {tenant.room_number}</option>)}</select></label>
-          <Field label="Bill title" required maxLength={150} value={billForm.title} onChange={event => setBillForm({ ...billForm, title: event.target.value })} />
-          <Field label="Billing month" type="month" required value={billForm.billing_period} onChange={event => setBillForm({ ...billForm, billing_period: event.target.value })} />
-          <Field label="Amount (PHP)" type="number" required min="0.01" step="0.01" max="99999999.99" value={billForm.amount} onChange={event => setBillForm({ ...billForm, amount: event.target.value })} />
-          <Field label="Due date" type="date" required value={billForm.due_date} onChange={event => setBillForm({ ...billForm, due_date: event.target.value })} />
-          <div className="flex items-end"><button className={buttonClass} disabled={!tenants.length || busy}>{busy ? 'Saving…' : 'Create bill'}</button></div>
-        </fieldset></form>{!tenants.length && <p className="mt-3 text-sm text-slate-500">Assign a tenant to a room before creating a bill.</p>}</SectionCard> : assignment && <SectionCard title="Your agreed room rent" description="Your room agreement is shown here even before your landlord issues a bill."><div className="flex flex-wrap justify-between gap-4"><div><p className="font-semibold">{assignment.name} · Room {assignment.room_number}</p><p className="mt-2 text-sm text-slate-500">Move-in date: {assignment.move_in_date}</p></div><p className="text-2xl font-bold text-brand-800">{pesos(assignment.agreed_rent)}<span className="text-sm font-normal"> / month</span></p></div>{!data.bills.length && <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Your landlord has not issued a bill yet. Your rent agreement does not set a payment due date. Ask your landlord to create your bill.</p>}</SectionCard>}
+        {owner ? <section className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-[0_12px_30px_rgba(11,37,69,0.08)]" aria-labelledby="create-bill-title">
+          <div className="flex items-center gap-4 border-b border-slate-100 bg-gradient-to-r from-white to-[#edf8f5] px-5 py-5 sm:px-7">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-100 text-brand-800"><Receipt size={23} aria-hidden="true" /></span>
+            <div><h2 id="create-bill-title" className="text-lg font-bold text-[#0b2545]">Create a bill</h2><p className="mt-0.5 text-sm text-slate-600">Add the charge and due date for your tenant.</p></div>
+          </div>
+          <form onSubmit={event => { event.preventDefault(); if (!duplicateBill) submit('/finance/bills', { ...billForm, title: billTitle }, () => setBillForm(emptyBill())); }}>
+            <fieldset disabled={busy} className="grid lg:grid-cols-[minmax(0,1fr)_320px]">
+              <div className="space-y-5 p-5 sm:p-7">
+                <Field label="Bill title" required maxLength={150} value={billForm.title} onChange={event => setBillForm({ ...billForm, title: event.target.value })} />
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <label className="text-sm font-medium text-slate-700">Tenant<select required className={inputClass} value={billForm.assignment_id} onChange={event => { const tenant = tenants.find(item => String(item.id) === event.target.value); setBillForm({ ...billForm, assignment_id: event.target.value, amount: tenant?.agreed_rent ?? '' }); }}><option value="">Choose a tenant</option>{tenants.map(tenant => <option key={tenant.id} value={tenant.id}>{tenant.full_name} · Room {tenant.room_number}</option>)}</select></label>
+                  <Field label="Billing month" type="month" required value={billForm.billing_period} onChange={event => setBillForm({ ...billForm, billing_period: event.target.value })} />
+                  <div><Field label="Amount (PHP)" type="number" required min="0.01" step="0.01" max="99999999.99" value={billForm.amount} onChange={event => setBillForm({ ...billForm, amount: event.target.value })} /><p className="mt-1 text-xs text-slate-500">Filled from the agreed rent. You can change it.</p></div>
+                  <Field label="Due date" type="date" required value={billForm.due_date} onChange={event => setBillForm({ ...billForm, due_date: event.target.value })} />
+                </div>
+                {duplicateBill && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">This tenant already has a bill with this title for the selected month.</p>}
+                {!tenants.length && <p className="text-sm text-slate-600">Assign a tenant to a room before creating a bill.</p>}
+              </div>
+              <div className="flex flex-col border-t border-brand-100 bg-[#eef8f6] p-5 sm:p-7 lg:border-l lg:border-t-0" aria-label="Bill preview">
+                <p className="text-xs font-bold uppercase tracking-[0.15em] text-brand-700">Bill preview</p>
+                <p className="mt-4 break-words text-xl font-bold text-[#0b2545]">{billTitle || 'Bill title'}</p>
+                <div className="mt-5 flex items-center gap-3 rounded-xl bg-white/80 p-3">
+                  {billTenant?.photo ? <img src={billTenant.photo} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" /> : <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-100 font-bold text-brand-800">{billTenant?.full_name?.charAt(0) || 'T'}</span>}
+                  <div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{billTenant?.full_name || 'Choose a tenant'}</p><p className="text-xs text-slate-500">{billTenant ? `Room ${billTenant.room_number}` : 'Room will appear here'}</p></div>
+                </div>
+                <div className="mt-6 border-t border-brand-200 pt-5"><p className="text-xs font-semibold uppercase tracking-wide text-brand-800">Amount due</p><p className="mt-1 break-words text-3xl font-bold tracking-tight text-[#0b2545]">{Number(billForm.amount) > 0 ? pesos(billForm.amount) : '—'}</p></div>
+                <dl className="mt-5 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-slate-600">Billing month</dt><dd className="mt-1 font-semibold text-[#0b2545]">{billMonth}</dd></div><div><dt className="text-slate-600">Due date</dt><dd className="mt-1 font-semibold text-[#0b2545]">{billDueDate}</dd></div></dl>
+                <div className="mt-7 lg:mt-auto lg:pt-7"><button className={`${buttonClass} inline-flex min-h-12 w-full items-center justify-center gap-2`} disabled={!tenants.length || busy || duplicateBill}><Receipt size={17} aria-hidden="true" />{busy ? 'Saving…' : 'Create bill'}</button><p className="mt-3 text-center text-xs text-slate-600">The tenant will see this bill after you create it.</p></div>
+              </div>
+            </fieldset>
+          </form>
+        </section> : assignment && <SectionCard title="Your agreed room rent" description="Your room agreement is shown here even before your landlord issues a bill."><div className="flex flex-wrap justify-between gap-4"><div><p className="font-semibold">{assignment.name} · Room {assignment.room_number}</p><p className="mt-2 text-sm text-slate-500">Move-in date: {assignment.move_in_date}</p></div><p className="text-2xl font-bold text-brand-800">{pesos(assignment.agreed_rent)}<span className="text-sm font-normal"> / month</span></p></div>{!data.bills.length && <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Your landlord has not issued a bill yet. Your rent agreement does not set a payment due date. Ask your landlord to create your bill.</p>}</SectionCard>}
         <SectionCard title="Bills" description="Charges, due dates, and confirmed balances." action={<Filter value={billFilter} onChange={setBillFilter} options={['All', 'Unpaid', 'Due soon', 'Overdue', 'Partial', 'Paid']} />}>
           {!data.bills.filter(row => billFilter === 'All' || row.status === billFilter).length ? <EmptySection icon={Receipt} title={data.bills.length ? 'No matching bills' : 'No bills issued yet'} description={data.bills.length ? 'Try another status filter.' : owner ? 'Use Create a bill above to assign a charge and due date to a tenant.' : 'Your issued bills will appear here when your landlord creates them.'} /> : <div className="grid gap-4 lg:grid-cols-2">{data.bills.filter(row => billFilter === 'All' || row.status === billFilter).map(row => <BillCard key={row.id} row={row} owner={owner} />)}</div>}
         </SectionCard>
       </>}
-      {tab === 'pay' && !owner && <>
-        <PaymentMethodCards selected={payment.method} onSelect={method => setPayment(current => ({ ...current, method }))} busy={busy} />
-        <SectionCard title="Submit a payment" description="Pay using the details provided by your landlord, then record it here. This form does not transfer money.">
-          {!openBills.length && <p className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{!data.bills.length ? 'Your landlord has not issued a bill yet. You can choose a payment method now, but need an issued bill before submitting payment.' : 'All bills are paid or covered by pending submissions. Wait for confirmation before submitting another payment.'}</p>}
-          <form onSubmit={event => { event.preventDefault(); if (openBills.length) submit('/finance/payments', payment, () => setPayment(emptyPayment())); }}><fieldset disabled={busy || !openBills.length} className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-medium">Bill<select required className={inputClass} value={payment.bill_id} onChange={event => { const bill = openBills.find(item => String(item.id) === event.target.value); setPayment({ ...payment, bill_id: event.target.value, amount: bill?.available ?? '', submission_key: crypto.randomUUID() }); }}><option value="">Choose a bill</option>{openBills.map(bill => <option key={bill.id} value={bill.id}>#{bill.id} · {bill.title} · {bill.billing_period} · {pesos(bill.available)}</option>)}</select></label>
-            <Field label="Amount (PHP)" required type="number" min="0.01" step="0.01" max={selectedBill?.available || '99999999.99'} value={payment.amount} onChange={event => setPayment({ ...payment, amount: event.target.value })} />
-            <Field label={payment.method === 'Cash' ? 'Receipt or note (optional)' : 'Transaction reference'} required={payment.method !== 'Cash'} maxLength={150} value={payment.reference} onChange={event => setPayment({ ...payment, reference: event.target.value })} />
-            <div className="rounded-xl bg-brand-50 p-3 text-sm text-brand-900"><strong>Selected method: {payment.method}</strong><p className="mt-1">Every submission needs landlord confirmation. Partial payments are allowed.</p></div>
-            <button className={buttonClass}>{busy ? 'Submitting…' : 'Submit for confirmation'}</button>
-          </fieldset></form>
-        </SectionCard>
-      </>}
+      {tab === 'pay' && !owner && <SectionCard title="Make a payment" description="Pay your landlord first, then record the payment for confirmation.">
+        {!openBills.length && <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{!data.bills.length ? 'No bill has been issued yet. You can view the payment options below, but you need a bill before recording a payment.' : pendingPayments.length ? 'There is nothing to pay right now. Wait for your landlord to confirm your pending payment.' : 'Your bills are paid. There is nothing to pay right now.'}</p>}
+        <form onSubmit={event => { event.preventDefault(); if (selectedBill) submit('/finance/payments', { ...payment, bill_id: selectedBill.id, amount: paymentAmount }, () => setPayment(emptyPayment())); }} className="space-y-5">
+          <fieldset disabled={busy || !openBills.length} className="grid gap-4 sm:grid-cols-2">
+            {openBills.length === 1 ? <div className="rounded-xl border border-brand-100 bg-brand-50/70 p-4 sm:col-span-2"><p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Bill to pay</p><p className="mt-1 font-semibold text-slate-900">{openBills[0].title} · Room {openBills[0].room_number}</p><p className="mt-1 text-sm text-slate-600">Due {openBills[0].due_date} · {pesos(openBills[0].available)} remaining</p></div> : openBills.length > 1 && <label className="text-sm font-medium text-slate-700 sm:col-span-2">Bill to pay<select required className={inputClass} value={String(selectedBill?.id || '')} onChange={event => { const bill = openBills.find(item => String(item.id) === event.target.value); setPayment({ ...payment, bill_id: event.target.value, amount: bill?.available ?? '', submission_key: crypto.randomUUID() }); }}>{openBills.map(bill => <option key={bill.id} value={bill.id}>{bill.title} · Room {bill.room_number} · {pesos(bill.available)} remaining</option>)}</select></label>}
+            {openBills.length > 0 && <div className="sm:col-span-2"><Field label="Amount paid (PHP)" required type="number" min="0.01" step="0.01" max={selectedBill?.available || '99999999.99'} value={paymentAmount} onChange={event => setPayment({ ...payment, amount: event.target.value })} /><p className="mt-1 text-xs text-slate-500">You can enter a smaller amount if you made a partial payment.</p></div>}
+          </fieldset>
+          <TenantPaymentMethods selected={payment.method} onSelect={method => setPayment(current => ({ ...current, method, reference: '' }))} busy={busy} />
+          <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-700">{payment.method === 'Cash' ? 'Give the cash to your landlord before recording it here.' : payment.method === 'GCash' ? 'Send the money using the GCash details from your landlord, then enter the reference number.' : 'Transfer the money using the bank details from your landlord, then enter the reference number.'} BoardBuddy does not send money.</p>
+          <fieldset disabled={busy || !openBills.length} className="space-y-4">
+            {payment.method !== 'Cash' && <Field label="Transaction reference number" required maxLength={150} value={payment.reference} onChange={event => setPayment({ ...payment, reference: event.target.value })} />}
+            <button disabled={!openBills.length || busy} className={`${buttonClass} min-h-11 w-full sm:w-auto`}>{busy ? 'Sending…' : 'Send payment for confirmation'}</button>
+          </fieldset>
+        </form>
+      </SectionCard>}
       {tab === 'records' && <SectionCard title="Payment records" description="Submitted payments and their current status." action={<Filter value={paymentFilter} onChange={setPaymentFilter} options={['All', 'Pending', 'Paid', 'Rejected']} />}>
         {!data.payments.filter(row => paymentFilter === 'All' || row.status === paymentFilter).length ? <EmptySection icon={CreditCard} title={data.payments.length ? 'No matching payments' : 'No payments submitted yet'} description={data.payments.length ? 'Try another status filter.' : 'Submitted payments will appear here with their confirmation status.'} /> : <div className="grid gap-4 lg:grid-cols-2">{data.payments.filter(row => paymentFilter === 'All' || row.status === paymentFilter).map(row => <PaymentCard key={row.id} row={row} owner={owner} onReceipt={!owner && row.status === 'Paid' ? () => setReceipt(row) : undefined} />)}</div>}
       </SectionCard>}
@@ -154,6 +199,10 @@ function PaymentMethodCards({ owner = false, selected, onSelect, busy = false })
       <span className="mt-1 block text-sm leading-5 opacity-85">{description}</span>
     </Tag>;
   })}</div></SectionCard>;
+}
+
+function TenantPaymentMethods({ selected, onSelect, busy }) {
+  return <fieldset disabled={busy} className="space-y-3"><legend className="text-sm font-semibold text-slate-900">How did you pay?</legend><div className="grid gap-3 sm:grid-cols-3">{methods.map(({ name, icon: Icon, card, iconStyle }) => <button key={name} type="button" aria-pressed={selected === name} onClick={() => onSelect(name)} className={`flex min-h-16 items-center gap-3 rounded-xl border px-4 py-3 text-left transition hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60 ${card} ${selected === name ? 'ring-2 ring-brand-700 ring-offset-2' : ''}`}><span className={`rounded-lg p-2 ${iconStyle}`}><Icon size={19} aria-hidden="true" /></span><span className="flex-1 font-semibold">{name}</span>{selected === name && <CheckCircle2 size={18} aria-label="Selected" />}</button>)}</div></fieldset>;
 }
 
 function BillCard({ row, owner }) {
