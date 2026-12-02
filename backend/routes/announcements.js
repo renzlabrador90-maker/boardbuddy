@@ -68,6 +68,16 @@ router.post('/:id/comments', tenant, async (req, res) => {
   res.status(201).json({ id: result.insertId, message: 'Comment posted.' });
 });
 
+router.delete('/:id/comments/:commentId', landlord, async (req, res) => {
+  const id = validId(req.params.id);
+  const commentId = validId(req.params.commentId);
+  const [result] = await pool.execute(`DELETE c FROM announcement_comments c
+    JOIN announcements a ON a.id=c.announcement_id
+    WHERE c.id=? AND a.id=? AND a.landlord_id=?`, [commentId, id, req.user.id]);
+  if (!result.affectedRows) fail('Comment not found.', 404);
+  res.json({ message: 'Comment deleted.' });
+});
+
 router.put('/:id', landlord, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isSafeInteger(id) || id < 1) fail('Announcement not found.', 404);

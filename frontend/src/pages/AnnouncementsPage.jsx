@@ -19,15 +19,15 @@ function AnnouncementCard({ item, landlord, busyId, busy, onEdit, onTogglePin, l
   const longMessage = item.body.length > 320;
   const previewText = item.body.slice(0, 320);
   const preview = longMessage ? previewText.replace(/\s+\S*$/, '').trimEnd() || previewText : item.body;
-  const cardStyle = isPinned ? landlord ? 'border-transparent bg-gradient-to-br from-[#f0faf7] to-white shadow-[0_10px_26px_rgba(15,118,110,0.10)]' : 'border-transparent bg-gradient-to-br from-[#e9f8f2] to-white shadow-[0_10px_26px_rgba(15,118,110,0.10)]' : 'border-slate-200 bg-white shadow-sm';
+  const cardStyle = isPinned ? 'border-transparent bg-gradient-to-br from-[#def5eb] via-[#edf9f4] to-white shadow-[0_12px_28px_rgba(15,118,110,0.13)]' : 'border-slate-200 bg-white shadow-sm';
   return <article className={`overflow-hidden rounded-2xl border transition-shadow hover:shadow-md ${cardStyle}`}>
-    {isPinned && <div className="h-1 bg-gradient-to-r from-brand-500 to-brand-700" />}
+    {isPinned && <div className="h-1.5 bg-gradient-to-r from-brand-500 to-brand-700" />}
     <div className="p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <span className={`rounded-xl p-2.5 ${isPinned ? 'bg-brand-50 text-brand-700' : 'bg-sky-50 text-[#285d79]'}`}>{isPinned ? <Pin size={19} aria-hidden="true" /> : <Bell size={19} aria-hidden="true" />}</span>
+          <span className={`rounded-xl p-2.5 shadow-sm ${isPinned ? 'bg-brand-700 text-white' : 'bg-sky-50 text-[#285d79]'}`}>{isPinned ? <Pin size={19} fill="currentColor" aria-hidden="true" /> : <Bell size={19} aria-hidden="true" />}</span>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2"><h3 className={`break-words text-base font-bold text-slate-900 ${landlord ? '' : 'sm:text-lg'}`}>{item.title}</h3>{!landlord && isPinned && <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-[11px] font-semibold text-brand-800">Pinned</span>}{isRecent && <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800">New</span>}</div>
+            <div className="flex flex-wrap items-center gap-2"><h3 className={`break-words text-base font-bold text-slate-900 ${landlord ? '' : 'sm:text-lg'}`}>{item.title}</h3>{isPinned && <span className="inline-flex items-center gap-1 rounded-full bg-brand-700 px-2.5 py-0.5 text-[11px] font-semibold text-white"><Pin size={11} fill="currentColor" aria-hidden="true" />Pinned</span>}{isRecent && <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800">New</span>}</div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"><p className="break-words text-xs font-semibold uppercase tracking-wide text-brand-700">{item.property_name || 'Boarding house'}</p>{!landlord && <span className="inline-flex items-center gap-1.5 text-xs text-slate-600"><CalendarDays size={13} aria-hidden="true" />{dateLabel(item.created_at)}</span>}</div>
           </div>
         </div>
@@ -35,13 +35,13 @@ function AnnouncementCard({ item, landlord, busyId, busy, onEdit, onTogglePin, l
       </div>
       <div className={`mt-4 rounded-xl p-4 ${isPinned ? 'bg-white/80 shadow-sm' : 'bg-slate-50'}`}><p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">{longMessage && !expanded ? `${preview}…` : item.body}</p>{longMessage && <button type="button" aria-expanded={expanded} className="mt-2 rounded text-sm font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700" onClick={() => setExpanded(value => !value)}>{expanded ? 'Read less' : 'Read more'}</button>}</div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500">
-        <span className="inline-flex items-center gap-1.5"><Pin size={13} className={isPinned ? 'text-brand-700' : 'text-slate-400'} aria-hidden="true" />Posted by {item.author}</span>
+        <span>Posted by {item.author}</span>
         {landlord && <div className="flex flex-wrap items-center gap-2">
           <button type="button" disabled={busy || busyId !== null} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50" onClick={() => onEdit(item)}><Pencil size={16} aria-hidden="true" />Edit</button>
-          <button type="button" disabled={busy || busyId !== null} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-white px-4 py-2 text-sm font-semibold text-brand-800 transition hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50" onClick={() => onTogglePin(item)}><Pin size={16} aria-hidden="true" />{isPinned ? 'Unpin notice' : 'Pin notice'}</button>
+          <button type="button" disabled={busy || busyId !== null} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-100 bg-white px-4 py-2 text-sm font-semibold text-brand-800 transition hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50" onClick={() => onTogglePin(item)}><Pin size={16} fill={isPinned ? 'currentColor' : 'none'} aria-hidden="true" />{isPinned ? 'Unpin notice' : 'Pin notice'}</button>
         </div>}
       </div>
-      {landlord && <AnnouncementComments announcementId={item.id} canComment={false} />}
+      {landlord && <AnnouncementComments announcementId={item.id} canComment={false} canDelete />}
     </div>
   </article>;
 }
@@ -170,7 +170,7 @@ export default function AnnouncementsPage() {
     {query && !visible.length && <p role="status" className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">No announcements match your search.</p>}
     {(!query || visible.length > 0) &&
     <div className="grid items-start gap-5 xl:grid-cols-2">
-      <section className="min-h-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_10px_30px_rgba(16,55,68,0.06)]" aria-labelledby="pinned-heading"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-6"><div><h2 id="pinned-heading" className="text-lg font-bold text-slate-900">Pinned notices</h2><p className="mt-1 text-sm text-slate-600">Important updates stay easy to find.</p></div><span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800">{pinned.length} pinned</span></div><div className="p-5 sm:p-6">
+      <section className="min-h-80 overflow-hidden rounded-2xl bg-white shadow-[0_10px_30px_rgba(16,55,68,0.08)]" aria-labelledby="pinned-heading"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-100 bg-gradient-to-r from-[#e2f6ee] to-[#f4fbf8] px-5 py-5 sm:px-6"><div className="flex items-center gap-3"><span className="rounded-xl bg-brand-700 p-2.5 text-white shadow-sm"><Pin size={19} fill="currentColor" aria-hidden="true" /></span><div><h2 id="pinned-heading" className="text-lg font-bold text-[#0b2545]">Pinned notices</h2><p className="mt-1 text-sm text-slate-600">Important updates stay easy to find.</p></div></div><span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand-800 shadow-sm">{pinned.length} pinned</span></div><div className="p-5 sm:p-6">
         {loading ? <p role="status" className="text-sm text-slate-500">Loading notices…</p> : !pinned.length ? <EmptySection icon={Pin} title={query ? 'No matching pinned notices' : 'No pinned notices'} description={query ? 'Try another search.' : 'Pinned announcements will appear here.'} /> : <div className="space-y-4">{pinned.map(item => <AnnouncementCard key={item.id} item={item} landlord={landlord} busyId={busyId} busy={busy} onEdit={editAnnouncement} onTogglePin={togglePin} />)}</div>}
       </div></section>
       <section className="min-h-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_10px_30px_rgba(16,55,68,0.06)]" aria-labelledby="more-heading"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-6"><div><h2 id="more-heading" className="text-lg font-bold text-slate-900">More announcements</h2><p className="mt-1 text-sm text-slate-600">Other posts from your boarding house.</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{regular.length} posts</span></div><div className="p-5 sm:p-6">

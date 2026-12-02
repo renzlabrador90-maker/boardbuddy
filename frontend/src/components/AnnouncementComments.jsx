@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { MessageCircle, Send } from 'lucide-react';
+import { MessageCircle, Send, Trash2 } from 'lucide-react';
 import api from '../services/api';
 import { Notice, buttonClass, secondaryClass } from './RecordForm';
 import { errorMessage } from '../services/records';
 
 const commentDate = value => new Date(value).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
 
-export default function AnnouncementComments({ announcementId, canComment }) {
+export default function AnnouncementComments({ announcementId, canComment, canDelete = false }) {
   const [open, setOpen] = useState(false);
   const [comments, setComments] = useState([]);
   const [loaded, setLoaded] = useState(false);
@@ -15,6 +15,8 @@ export default function AnnouncementComments({ announcementId, canComment }) {
   const [body, setBody] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [deleteId, setDeleteId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
   async function loadComments() {
     setLoading(true);
@@ -57,6 +59,22 @@ export default function AnnouncementComments({ announcementId, canComment }) {
     }
   }
 
+  async function deleteComment(id) {
+    setDeletingId(id);
+    setError('');
+    setMessage('');
+    try {
+      const { data } = await api.delete(`/announcements/${announcementId}/comments/${id}`);
+      setComments(current => current.filter(comment => comment.id !== id));
+      setMessage(data.message);
+      setDeleteId(null);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   return <div className="mt-4 border-t border-slate-100 pt-4">
     <button type="button" aria-expanded={open} aria-controls={`comments-${announcementId}`} className={`${secondaryClass} inline-flex min-h-10 items-center gap-2 bg-white`} onClick={toggle}>
       <MessageCircle size={16} aria-hidden="true" />{open ? 'Hide comments' : `Comments${loaded ? ` (${comments.length})` : ''}`}
@@ -69,6 +87,7 @@ export default function AnnouncementComments({ announcementId, canComment }) {
           <div className="min-w-0 flex-1 rounded-xl bg-white p-3 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-1"><p className="break-words text-sm font-semibold text-[#0b2545]">{comment.author}</p><time dateTime={comment.created_at} className="text-xs text-slate-500">{commentDate(comment.created_at)}</time></div>
             <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{comment.body}</p>
+            {canDelete && <div className="mt-3 flex flex-wrap items-center gap-2">{deleteId === comment.id ? <><span className="text-xs text-slate-600">Delete this comment?</span><button type="button" disabled={deletingId !== null} className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-50" onClick={() => deleteComment(comment.id)}>{deletingId === comment.id ? 'Deleting…' : 'Yes, delete'}</button><button type="button" disabled={deletingId !== null} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50" onClick={() => setDeleteId(null)}>Cancel</button></> : <button type="button" disabled={deletingId !== null} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600" onClick={() => setDeleteId(comment.id)}><Trash2 size={14} aria-hidden="true" />Delete comment</button>}</div>}
           </div>
         </article>)}</div>
         : !error && <p className="text-sm text-slate-600">No comments yet.</p>}
