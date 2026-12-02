@@ -15,6 +15,8 @@ const groups = [
   ] },
   { title: "My home", roles: ["tenant"], links: [
     { to: "/my-room", label: "My room", icon: DoorOpen },
+  ] },
+  { title: "Find a room", roles: ["tenant"], links: [
     { to: "/available-rooms", label: "Available rooms", icon: BedDouble },
   ] },
   { title: "Finances", links: [
