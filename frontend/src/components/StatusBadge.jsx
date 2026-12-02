@@ -8,6 +8,8 @@ const styles = {
   Vacant: "bg-sky-100 text-sky-700",
   Occupied: "bg-indigo-100 text-indigo-700",
   Pending: "bg-yellow-100 text-yellow-700",
+  Approved: "bg-emerald-100 text-emerald-800",
+  "Additional Information Required": "bg-blue-100 text-blue-800",
   "In Progress": "bg-blue-100 text-blue-700",
   Resolved: "bg-green-100 text-green-700",
   Completed: "bg-green-100 text-green-700",

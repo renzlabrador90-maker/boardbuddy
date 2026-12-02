@@ -76,12 +76,18 @@ router.put('/property', landlord, async (req,res) => {
   res.json({message:'Property saved.'});
 });
 router.get('/rooms',landlord,async (req,res) => {
-  const [rows]=await pool.execute('SELECT r.*,p.photo,(SELECT COUNT(*) FROM room_assignments a WHERE a.room_id=r.id AND a.move_out_date IS NULL) AS occupied FROM rooms r LEFT JOIN room_photos p ON p.room_id=r.id WHERE r.landlord_id=? ORDER BY r.room_number',[req.user.id]); res.json(rows);
+  const [rows]=await pool.execute('SELECT r.*,p.photo,(SELECT COUNT(*) FROM room_assignments a WHERE a.room_id=r.id AND a.move_out_date IS NULL) AS occupied,(SELECT COUNT(*) FROM tenant_invitations i WHERE i.room_id=r.id AND i.status="pending") AS reserved FROM rooms r LEFT JOIN room_photos p ON p.room_id=r.id WHERE r.landlord_id=? ORDER BY r.room_number',[req.user.id]);
+  const [photos]=await pool.execute('SELECT g.room_id,g.photo FROM room_gallery_photos g JOIN rooms r ON r.id=g.room_id WHERE r.landlord_id=? ORDER BY g.position,g.id',[req.user.id]);
+  res.json(rows.map(room=>({...room,gallery:photos.filter(item=>item.room_id===room.id).map(item=>item.photo)})));
 });
 router.post('/rooms',landlord,async (req,res) => saveRoom(req,res));
 router.put('/rooms/:id',landlord,async (req,res) => saveRoom(req,res));
 async function saveRoom(req,res) {
   const b=req.body, number=text(b.room_number,30,true), rent=money(b.monthly_rent), image=photo(b.photo), capacity=Number(b.capacity);
+  const description=text(b.description ?? '',3000), amenities=text(b.amenities ?? '',2000);
+  if(b.gallery !== undefined && (!Array.isArray(b.gallery) || b.gallery.length>4)) fail('Choose up to four extra room photos.');
+  const gallery=b.gallery?.map(photo);
+  if(gallery?.some(item=>!item)) fail('Choose valid room photos.');
   if (!Number.isInteger(capacity)||capacity<1||capacity>255) fail('Capacity must be between 1 and 255.');
   const id=await transaction(async db => {
     const [property]=await db.execute('SELECT landlord_id FROM properties WHERE landlord_id=?',[req.user.id]);
@@ -91,17 +97,31 @@ async function saveRoom(req,res) {
       const [rooms]=await db.execute('SELECT id FROM rooms WHERE id=? AND landlord_id=? FOR UPDATE',[id,req.user.id]);
       if (!rooms.length) fail('Room not found.',404);
       const [count]=await db.execute('SELECT COUNT(*) AS n FROM room_assignments WHERE room_id=? AND move_out_date IS NULL',[id]);
-      if (capacity<count[0].n) fail('Capacity cannot be lower than the number of current tenants.');
-      await db.execute('UPDATE rooms SET room_number=?,capacity=?,monthly_rent=? WHERE id=?',[number,capacity,rent,id]);
+      const [reserved]=await db.execute('SELECT COUNT(*) AS n FROM tenant_invitations WHERE room_id=? AND status="pending"',[id]);
+      if (capacity<Number(count[0].n)+Number(reserved[0].n)) fail('Capacity cannot be lower than the number of current tenants and pending room offers.');
+      await db.execute('UPDATE rooms SET room_number=?,capacity=?,monthly_rent=?,description=?,amenities=? WHERE id=?',[number,capacity,rent,description,amenities,id]);
     } else {
-      const [result]=await db.execute('INSERT INTO rooms(landlord_id,room_number,capacity,monthly_rent) VALUES (?,?,?,?)',[req.user.id,number,capacity,rent]); id=result.insertId;
+      const [result]=await db.execute('INSERT INTO rooms(landlord_id,room_number,capacity,monthly_rent,description,amenities) VALUES (?,?,?,?,?,?)',[req.user.id,number,capacity,rent,description,amenities]); id=result.insertId;
     }
-    await db.execute('INSERT INTO room_photos(room_id,photo) VALUES (?,?) ON DUPLICATE KEY UPDATE photo=VALUES(photo)',[id,image]); return id;
+    await db.execute('INSERT INTO room_photos(room_id,photo) VALUES (?,?) ON DUPLICATE KEY UPDATE photo=VALUES(photo)',[id,image]);
+    if(gallery){
+      await db.execute('DELETE FROM room_gallery_photos WHERE room_id=?',[id]);
+      for(const [position,item] of gallery.entries()) await db.execute('INSERT INTO room_gallery_photos(room_id,photo,position) VALUES (?,?,?)',[id,item,position]);
+    }
+    return id;
   }); res.json({id,message:'Room saved.'});
 }
 router.get('/tenants',landlord,async (req,res) => {
   const [tenants]=await pool.execute('SELECT a.id,u.full_name,u.username,u.email,u.phone,(SELECT p.photo FROM user_profiles p WHERE p.user_id=u.id) AS photo,r.room_number,DATE_FORMAT(a.move_in_date,"%Y-%m-%d") AS move_in_date,d.agreed_rent FROM room_assignments a JOIN users u ON u.id=a.tenant_id JOIN rooms r ON r.id=a.room_id LEFT JOIN assignment_details d ON d.assignment_id=a.id WHERE r.landlord_id=? AND a.move_out_date IS NULL',[req.user.id]);
-  const [invitations]=await pool.execute('SELECT i.*,u.username,r.room_number FROM tenant_invitations i LEFT JOIN users u ON u.id=i.tenant_id JOIN rooms r ON r.id=i.room_id WHERE r.landlord_id=? AND i.status="pending"',[req.user.id]); res.json({tenants,invitations});
+  const [invitations]=await pool.execute('SELECT i.*,u.username,p.photo,r.room_number FROM tenant_invitations i LEFT JOIN users u ON u.id=i.tenant_id LEFT JOIN user_profiles p ON p.user_id=u.id JOIN rooms r ON r.id=i.room_id WHERE r.landlord_id=? AND i.status="pending"',[req.user.id]); res.json({tenants,invitations});
+});
+router.get('/tenant-lookup',landlord,async (req,res) => {
+  const entered = req.query.username;
+  const username = typeof entered === 'string' ? entered.trim().toLowerCase().replace(/^@/, '') : '';
+  if (!/^[a-z0-9_]{3,30}$/.test(username)) fail('Enter a valid tenant username.');
+  const [tenants] = await pool.execute('SELECT u.username,p.photo FROM users u LEFT JOIN user_profiles p ON p.user_id=u.id WHERE u.username=? AND u.role="tenant" LIMIT 1',[username]);
+  if (!tenants.length) fail('No tenant account has this username.',404);
+  res.set('Cache-Control','no-store').json(tenants[0]);
 });
 router.post('/invitations',landlord,async (req,res) => {
   const b=req.body,start=date(b.move_in_date),rent=money(b.agreed_rent);
@@ -112,6 +132,10 @@ router.post('/invitations',landlord,async (req,res) => {
     const { tenantId, email } = await invitationRecipient(db, b.recipient ?? b.email);
     const [existing]=await db.execute('SELECT id FROM tenant_invitations WHERE room_id=? AND status="pending" AND (tenant_id=? OR email=?)',[b.room_id,tenantId,email]);
     if (existing.length) fail('This tenant already has a pending invitation for this room.',409);
+    const [occupied]=await db.execute('SELECT COUNT(*) AS total FROM room_assignments WHERE room_id=? AND move_out_date IS NULL',[b.room_id]);
+    const [reserved]=await db.execute('SELECT COUNT(*) AS total FROM tenant_invitations WHERE room_id=? AND status="pending"',[b.room_id]);
+    const [capacity]=await db.execute('SELECT capacity FROM rooms WHERE id=?',[b.room_id]);
+    if(Number(occupied[0].total)+Number(reserved[0].total)>=Number(capacity[0].capacity)) fail('This room has no available spaces.',409);
     await db.execute('INSERT INTO tenant_invitations(room_id,tenant_id,email,move_in_date,agreed_rent) VALUES (?,?,?,?,?)',[b.room_id,tenantId,email,start,rent]);
   }); res.status(201).json({message:'Invitation created. The tenant can accept it on their Profile page.'});
 });

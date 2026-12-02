@@ -44,7 +44,8 @@ router.post('/:id/respond',landlord,async (req,res) => {
       const [rooms]=await db.execute('SELECT id,capacity FROM rooms WHERE id=? AND landlord_id=? FOR UPDATE',[room_id,req.user.id]);
       if(!rooms.length){await db.rollback();return res.status(404).json({message:'Room not found.'});}
       const [counts]=await db.execute('SELECT COUNT(*) AS n FROM room_assignments WHERE room_id=? AND move_out_date IS NULL',[room_id]);
-      if(counts[0].n>=rooms[0].capacity){await db.rollback();return res.status(409).json({message:'This room is full.'});}
+        const [reserved]=await db.execute('SELECT COUNT(*) AS n FROM tenant_invitations WHERE room_id=? AND status="pending"',[room_id]);
+        if(Number(counts[0].n)+Number(reserved[0].n)>=Number(rooms[0].capacity)){await db.rollback();return res.status(409).json({message:'This room has no available spaces.'});}
       const [active]=await db.execute('SELECT id FROM room_assignments WHERE tenant_id=? AND move_out_date IS NULL',[requests[0].tenant_id]);
       if(active.length){await db.rollback();return res.status(409).json({message:'This tenant already has an active room.'});}
       const [pending]=await db.execute('SELECT id FROM tenant_invitations WHERE room_id=? AND status="pending" AND (tenant_id=? OR email=?)',[room_id,requests[0].tenant_id,requests[0].email]);

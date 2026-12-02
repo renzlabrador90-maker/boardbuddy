@@ -6,7 +6,7 @@ import { EmptySection, SectionCard } from '../components/AppUI';
 import { Field, Notice, PhotoInput, buttonClass, secondaryClass } from '../components/RecordForm';
 import { errorMessage, pesos } from '../services/records';
 
-const blank = { room_number: '', capacity: 1, monthly_rent: '', photo: null };
+const blank = { room_number: '', capacity: 1, monthly_rent: '', description: '', amenities: '', photo: null, gallery: [] };
 const fieldClass = 'mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-100';
 
 export default function RoomsPage() {
@@ -50,10 +50,10 @@ export default function RoomsPage() {
 
   const change = (key, value) => setForm(current => ({ ...current, [key]: value }));
   const occupiedSpaces = rooms.reduce((total, room) => total + Number(room.occupied || 0), 0);
-  const totalSpaces = rooms.reduce((total, room) => total + Number(room.capacity || 0), 0);
+  const totalSpaces = rooms.reduce((total, room) => total + Number(room.capacity || 0) - Number(room.reserved || 0), 0);
 
   function edit(room) {
-    setForm({ ...room });
+    setForm({ ...room, description: room.description || '', amenities: room.amenities || '', gallery: room.gallery || [] });
     setError('');
     setMessage('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -82,9 +82,14 @@ export default function RoomsPage() {
             <Field label="Capacity (tenants)" className={fieldClass} type="number" min="1" max="255" required value={form.capacity} onChange={e => change('capacity', e.target.value)} />
             <Field label="Monthly rent (PHP)" className={fieldClass} type="number" min="0" max="99999999.99" step="0.01" required value={form.monthly_rent} onChange={e => change('monthly_rent', e.target.value)} />
           </div>
-          <div className="max-w-xl">
-            <PhotoInput label="Room photo" value={form.photo} onChange={value => change('photo', value)} onError={setError} disabled={busy} primaryButton />
+          <div className="grid gap-5 md:grid-cols-2">
+            <label className="text-sm font-medium text-slate-700">Room description<textarea className={`${fieldClass} min-h-28`} maxLength={3000} value={form.description} onChange={e => change('description', e.target.value)} placeholder="Describe the room, layout, and what makes it comfortable." /></label>
+            <label className="text-sm font-medium text-slate-700">Amenities<textarea className={`${fieldClass} min-h-28`} maxLength={2000} value={form.amenities} onChange={e => change('amenities', e.target.value)} placeholder="Wi-Fi, private bathroom, air conditioning..." /><span className="mt-1 block text-xs text-slate-500">Separate amenities with commas.</span></label>
           </div>
+          <div className="max-w-xl">
+            <PhotoInput label="Main room photo" value={form.photo} onChange={value => change('photo', value)} onError={setError} disabled={busy} primaryButton />
+          </div>
+          <GalleryInput photos={form.gallery} disabled={busy} onChange={value => change('gallery', value)} onError={setError} />
           <div className="flex flex-wrap gap-3 border-t border-slate-100 pt-5">
             <button type="submit" className={`${buttonClass} min-h-11 px-6 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700`}>{busy ? 'Saving…' : 'Save room'}</button>
             <button type="button" className={`${secondaryClass} min-h-11`} onClick={() => setForm(null)}>Cancel</button>
@@ -115,9 +120,10 @@ function RoomSummary({ icon: Icon, label, value, tone }) {
 function RoomCard({ room, onEdit, busy }) {
   const capacity = Math.max(1, Number(room.capacity) || 1);
   const occupied = Math.max(0, Number(room.occupied) || 0);
-  const available = Math.max(0, capacity - occupied);
-  const status = occupied === 0 ? 'Vacant' : available === 0 ? 'Full' : 'Partly occupied';
-  const statusClass = status === 'Full' ? 'bg-[#0b2545] text-white' : status === 'Vacant' ? 'bg-[#e1f7ee] text-[#145b43]' : 'bg-[#e3f2fa] text-[#24506c]';
+  const reserved = Math.max(0, Number(room.reserved) || 0);
+  const available = Math.max(0, capacity - occupied - reserved);
+  const status = available === 0 ? reserved ? 'Reserved' : 'Full' : occupied === 0 ? 'Vacant' : 'Partly occupied';
+  const statusClass = status === 'Full' ? 'bg-[#0b2545] text-white' : status === 'Reserved' ? 'bg-amber-100 text-amber-800' : status === 'Vacant' ? 'bg-[#e1f7ee] text-[#145b43]' : 'bg-[#e3f2fa] text-[#24506c]';
 
   return <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_24px_rgba(11,37,69,0.06)] transition hover:-translate-y-0.5 hover:shadow-md">
     <div className="h-44 overflow-hidden bg-gradient-to-br from-brand-50 to-[#e7eff7]" style={{ height: '11rem' }}>
@@ -129,14 +135,44 @@ function RoomCard({ room, onEdit, busy }) {
         <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${statusClass}`}>{status}</span>
       </div>
       <p className="mt-1 text-sm text-slate-600"><span className="text-xl font-bold text-brand-800">{pesos(room.monthly_rent)}</span> / month</p>
+      {room.description && <p className="mt-3 line-clamp-2 text-sm leading-6 text-slate-600">{room.description}</p>}
+      {room.amenities && <p className="mt-2 line-clamp-2 text-xs text-brand-800">{room.amenities}</p>}
       <div className="mt-5 rounded-xl bg-brand-50/70 p-4">
         <div className="flex items-center justify-between gap-3 text-sm"><span className="font-medium text-slate-700">Occupancy</span><span className="font-bold text-[#0b2545]">{occupied} / {capacity}</span></div>
         <div role="progressbar" aria-label={`Room ${room.room_number} occupancy`} aria-valuenow={Math.min(occupied, capacity)} aria-valuemin={0} aria-valuemax={capacity} className="mt-3 overflow-hidden rounded-full" style={{ height: '0.5rem', backgroundColor: '#dbeae6' }}>
           <div className="rounded-full" style={{ width: `${Math.min(100, occupied / capacity * 100)}%`, height: '100%', backgroundColor: '#0f766e' }} />
         </div>
         <p className="mt-2 text-xs font-medium text-slate-600">{available === 0 ? 'No spaces available' : `${available} ${available === 1 ? 'space' : 'spaces'} available`}</p>
+        {reserved > 0 && <p className="mt-1 text-xs font-medium text-amber-800">{reserved} waiting for tenant acceptance</p>}
       </div>
       <button type="button" className={`${buttonClass} mt-5 inline-flex min-h-11 items-center gap-2 px-6 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700`} disabled={busy} onClick={onEdit}><Edit3 size={16} aria-hidden="true" />Edit room</button>
     </div>
   </article>;
+}
+
+function GalleryInput({ photos, disabled, onChange, onError }) {
+  async function add(event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (!files.length) return;
+    if (photos.length + files.length > 4 || files.some(file => !['image/jpeg', 'image/png'].includes(file.type) || file.size > 2 * 1024 * 1024)) {
+      onError('Choose up to four extra JPEG or PNG photos under 2 MB each.');
+      return;
+    }
+    try {
+      const added = await Promise.all(files.map(file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      })));
+      onError('');
+      onChange([...photos, ...added]);
+    } catch { onError('One of the photos could not be opened.'); }
+  }
+  return <div className="space-y-3"><p className="text-sm font-medium text-slate-700">More room photos</p>
+    <div className="flex flex-wrap gap-3">{photos.map((photo, index) => <div key={index} className="relative"><img src={photo} alt={`Extra room photo ${index + 1}`} className="h-28 w-36 rounded-xl border border-slate-200 object-cover" /><button type="button" disabled={disabled} className="mt-1 block text-xs font-semibold text-red-700 hover:underline disabled:opacity-50" onClick={() => onChange(photos.filter((_, item) => item !== index))}>Remove photo</button></div>)}</div>
+    {photos.length < 4 && <label className={`${buttonClass} inline-flex min-h-11 cursor-pointer items-center px-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-700`}>Add photos<input type="file" accept="image/jpeg,image/png" multiple disabled={disabled} onChange={add} className="sr-only" /></label>}
+    <p className="text-xs text-slate-500">Up to four extra photos. JPEG or PNG, under 2 MB each.</p>
+  </div>;
 }

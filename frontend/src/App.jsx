@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -18,6 +18,9 @@ import MaintenancePage from "./pages/MaintenancePage";
 import AnnouncementsPage from "./pages/AnnouncementsPage";
 import ProfilePage from "./pages/ProfilePage";
 import PropertyPage from "./pages/PropertyPage";
+
+const AvailableRoomsPage = lazy(() => import("./pages/AvailableRoomsPage"));
+const LandlordApplicationsPage = lazy(() => import("./pages/LandlordApplicationsPage"));
 
 // Sidebar + top bar wrapped around every signed-in page.
 function AppLayout() {
@@ -55,6 +58,9 @@ export default function App() {
             <Route path="/property" element={<ProtectedRoute roles={["landlord"]}><PropertyPage /></ProtectedRoute>} />
             <Route path="/rooms" element={<ProtectedRoute roles={["landlord"]}><RoomsPage /></ProtectedRoute>} />
             <Route path="/my-room" element={<ProtectedRoute roles={["tenant"]}><MyRoomPage /></ProtectedRoute>} />
+            <Route path="/available-rooms" element={<ProtectedRoute roles={["tenant"]}><Suspense fallback={<p role="status">Loading rooms…</p>}><AvailableRoomsPage /></Suspense></ProtectedRoute>} />
+            <Route path="/my-applications" element={<ProtectedRoute roles={["tenant"]}><Navigate to="/available-rooms?tab=applications" replace /></ProtectedRoute>} />
+            <Route path="/applications" element={<ProtectedRoute roles={["landlord"]}><Suspense fallback={<p role="status">Loading applications…</p>}><LandlordApplicationsPage /></Suspense></ProtectedRoute>} />
             <Route path="/tenants" element={<ProtectedRoute roles={["landlord"]}><TenantsPage /></ProtectedRoute>} />
             <Route path="/bills" element={<BillsPage />} />
             <Route path="/payments" element={<PaymentsPage />} />

@@ -32,8 +32,8 @@ export default function MyRoomPage() {
         <button className={secondaryClass} onClick={() => { setError(''); setLoading(true); setAttempt(a => a + 1); }}>Try again</button>
       ) : !room ? (
         <SectionCard title="Your room assignment">
-          <EmptySection icon={DoorOpen} title="No room assigned yet" description="Join your boarding house or accept your landlord’s room invitation from your Profile page." />
-          <Link to="/profile" className={`${buttonClass} mt-5 inline-flex`}>View requests and invitations</Link>
+          <EmptySection icon={DoorOpen} title="No room assigned yet" description="Browse available rooms and apply, or accept a direct invitation from your landlord." />
+          <div className="mt-5 flex flex-wrap gap-3"><Link to="/available-rooms" className={`${buttonClass} inline-flex min-h-11 items-center`}>Browse rooms</Link><Link to="/profile" className={`${secondaryClass} inline-flex min-h-11 items-center`}>View invitations</Link></div>
         </SectionCard>
       ) : (
         <>

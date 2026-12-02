@@ -75,8 +75,8 @@ export default function TenantsPage() {
 
       {tab === 'pending' && <>
         <TenantConnections key={refreshKey} rooms={rooms} view="pending" onUpdate={() => load().catch(e => setError(errorMessage(e)))} />
-        <SectionCard title="Invite a tenant" description="Use a registered tenant’s username or an email address. The invitation appears in their BoardBuddy account when they sign in."><form onSubmit={invite}><fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2"><Field label="Tenant username or email" type="text" required maxLength={255} value={form.recipient} onChange={event => setForm({ ...form, recipient: event.target.value })} /><label className="text-sm font-medium text-slate-700">Room<select className={inputClass} required value={form.room_id} onChange={event => { const room = rooms.find(item => String(item.id) === event.target.value); setForm({ ...form, room_id: event.target.value, agreed_rent: room?.monthly_rent || '' }); }}><option value="">Choose a room</option>{rooms.filter(room => room.occupied < room.capacity).map(room => <option key={room.id} value={room.id}>{room.room_number} · {room.capacity - room.occupied} available</option>)}</select></label><Field label="Move-in date" type="date" required value={form.move_in_date} onChange={event => setForm({ ...form, move_in_date: event.target.value })} /><Field label="Agreed monthly rent (PHP)" type="number" min="0" max="99999999.99" step="0.01" required value={form.agreed_rent} onChange={event => setForm({ ...form, agreed_rent: event.target.value })} /><div><button className={buttonClass}>{busy ? 'Saving…' : 'Create invitation'}</button></div></fieldset></form></SectionCard>
-        <SectionCard title="Pending invitations" description="Invitations waiting for the tenant to accept.">{!data.invitations.length ? <EmptySection icon={Clock3} title="No pending invitations" description="New invitations will appear here until the tenant accepts them." /> : <div className="space-y-3">{data.invitations.map(invitation => <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4"><div><p className="break-all font-semibold text-slate-900">{invitation.username ? `@${invitation.username}` : invitation.email}</p><p className="mt-1 text-sm text-slate-600">Room {invitation.room_number} · Move-in {invitation.move_in_date}</p></div><button type="button" disabled={busy} className={`${secondaryClass} bg-white`} onClick={() => action(`/invitations/${invitation.id}/cancel`, {}, 'Invitation cancelled.')}>Cancel invitation</button></div>)}</div>}</SectionCard>
+        <SectionCard title="Invite a tenant" description="Use a registered tenant’s username or an email address. The invitation appears in their BoardBuddy account when they sign in."><form onSubmit={invite}><fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2"><div><Field label="Tenant username or email" type="text" required maxLength={255} value={form.recipient} onChange={event => setForm({ ...form, recipient: event.target.value })} /><TenantMatch recipient={form.recipient} /></div><label className="text-sm font-medium text-slate-700">Room<select className={inputClass} required value={form.room_id} onChange={event => { const room = rooms.find(item => String(item.id) === event.target.value); setForm({ ...form, room_id: event.target.value, agreed_rent: room?.monthly_rent || '' }); }}><option value="">Choose a room</option>{rooms.filter(room => Number(room.occupied) + Number(room.reserved || 0) < Number(room.capacity)).map(room => <option key={room.id} value={room.id}>{room.room_number} · {room.capacity - room.occupied - Number(room.reserved || 0)} available</option>)}</select></label><Field label="Move-in date" type="date" required value={form.move_in_date} onChange={event => setForm({ ...form, move_in_date: event.target.value })} /><Field label="Agreed monthly rent (PHP)" type="number" min="0" max="99999999.99" step="0.01" required value={form.agreed_rent} onChange={event => setForm({ ...form, agreed_rent: event.target.value })} /><div><button className={buttonClass}>{busy ? 'Saving…' : 'Create invitation'}</button></div></fieldset></form></SectionCard>
+        <SectionCard title="Pending invitations" description="Invitations waiting for the tenant to accept.">{!data.invitations.length ? <EmptySection icon={Clock3} title="No pending invitations" description="New invitations will appear here until the tenant accepts them." /> : <div className="space-y-3">{data.invitations.map(invitation => <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4"><div className="flex min-w-0 items-center gap-3"><InvitationAvatar photo={invitation.photo} /><div className="min-w-0"><p className="break-all font-semibold text-slate-900">{invitation.username ? `@${invitation.username}` : invitation.email}</p><p className="mt-1 text-sm text-slate-600">Room {invitation.room_number} · Move-in {invitation.move_in_date}</p></div></div><button type="button" disabled={busy} className={`${secondaryClass} bg-white`} onClick={() => action(`/invitations/${invitation.id}/cancel`, {}, 'Invitation cancelled.')}>Cancel invitation</button></div>)}</div>}</SectionCard>
       </>}
 
       {tab === 'past' && <TenantConnections key={refreshKey} view="past" />}
@@ -86,4 +86,39 @@ export default function TenantsPage() {
 
 function Avatar({ person }) {
   return person.photo ? <img src={person.photo} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-white shadow-sm" /> : <span aria-hidden="true" className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-brand-700 text-lg font-bold text-white">{person.full_name.trim().charAt(0).toUpperCase()}</span>;
+}
+
+function InvitationAvatar({ photo }) {
+  return photo ? <img src={photo} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-white shadow-sm" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700" aria-hidden="true"><UserRound size={20} /></span>;
+}
+
+function TenantMatch({ recipient }) {
+  const [result, setResult] = useState(null);
+  const entered = recipient.trim().toLowerCase();
+  const isUsername = !entered.includes('@') || entered.startsWith('@');
+  const username = entered.replace(/^@/, '');
+  const validUsername = isUsername && /^[a-z0-9_]{3,30}$/.test(username);
+
+  useEffect(() => {
+    if (!validUsername) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      api.get('/tenant-lookup', { params: { username }, signal: controller.signal })
+        .then(({ data }) => setResult({ username, tenant: data }))
+        .catch(error => {
+          if (!controller.signal.aborted) setResult({ username, error: error.response?.status === 404 ? 'No registered tenant has this username.' : 'Unable to check this username right now.' });
+        });
+    }, 400);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [username, validUsername]);
+
+  if (!entered) return <p className="mt-2 text-xs text-slate-500">Ask the tenant for the username shown on their Profile page. An email address also works.</p>;
+  if (!isUsername) return <p className="mt-2 text-xs text-slate-500">Email invitations can be sent without a BoardBuddy account.</p>;
+  if (!validUsername) return <p className="mt-2 text-xs text-slate-500">Enter the tenant’s exact username, with or without @.</p>;
+  if (result?.username !== username) return <p role="status" className="mt-2 text-xs text-slate-500">Checking username…</p>;
+  if (result.error) return <p role="status" className="mt-2 text-xs text-amber-700">{result.error}</p>;
+  return <div role="status" className="mt-2 flex items-center gap-2 rounded-xl border border-brand-100 bg-brand-50 p-2.5">
+    {result.tenant.photo ? <img src={result.tenant.photo} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-white" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-brand-700"><UserRound size={18} aria-hidden="true" /></span>}
+    <p className="text-sm font-semibold text-brand-800">@{result.tenant.username} · Tenant account found</p>
+  </div>;
 }

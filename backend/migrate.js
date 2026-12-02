@@ -24,6 +24,12 @@ async function migrate() {
     if (!tenantForeignKeys.length) await pool.query('ALTER TABLE tenant_invitations ADD CONSTRAINT fk_invitations_tenant FOREIGN KEY (tenant_id) REFERENCES users(id)');
     const [recipientChecks] = await pool.query("SELECT CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tenant_invitations' AND CONSTRAINT_NAME = 'chk_invitation_recipient'");
     if (!recipientChecks.length) await pool.query('ALTER TABLE tenant_invitations ADD CONSTRAINT chk_invitation_recipient CHECK (tenant_id IS NOT NULL OR email IS NOT NULL)');
+    const [descriptionColumns] = await pool.query("SHOW COLUMNS FROM rooms LIKE 'description'");
+    if (!descriptionColumns.length) await pool.query('ALTER TABLE rooms ADD COLUMN description TEXT NULL');
+    const [amenitiesColumns] = await pool.query("SHOW COLUMNS FROM rooms LIKE 'amenities'");
+    if (!amenitiesColumns.length) await pool.query('ALTER TABLE rooms ADD COLUMN amenities TEXT NULL');
+    const applicationSql = fs.readFileSync(path.join(__dirname, 'database', 'room_applications.sql'), 'utf8');
+    for (const statement of applicationSql.split(';').filter(s => s.trim())) await pool.query(statement);
     console.log('BoardBuddy feature tables are ready. Existing records were kept.');
   } finally { await pool.end(); }
 }
