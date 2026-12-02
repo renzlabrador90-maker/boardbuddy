@@ -124,19 +124,18 @@ router.get('/tenant-lookup',landlord,async (req,res) => {
   res.set('Cache-Control','no-store').json(tenants[0]);
 });
 router.post('/invitations',landlord,async (req,res) => {
-  const b=req.body,start=date(b.move_in_date),rent=money(b.agreed_rent);
+  const b=req.body,start=date(b.move_in_date);
   if (!Number.isSafeInteger(Number(b.room_id)) || Number(b.room_id)<1) fail('Choose a room.');
   await transaction(async db => {
-    const [rooms]=await db.execute('SELECT id FROM rooms WHERE id=? AND landlord_id=? FOR UPDATE',[b.room_id,req.user.id]);
+    const [rooms]=await db.execute('SELECT id,capacity,monthly_rent FROM rooms WHERE id=? AND landlord_id=? FOR UPDATE',[b.room_id,req.user.id]);
     if (!rooms.length) fail('Room not found.',404);
     const { tenantId, email } = await invitationRecipient(db, b.recipient ?? b.email);
     const [existing]=await db.execute('SELECT id FROM tenant_invitations WHERE room_id=? AND status="pending" AND (tenant_id=? OR email=?)',[b.room_id,tenantId,email]);
     if (existing.length) fail('This tenant already has a pending invitation for this room.',409);
     const [occupied]=await db.execute('SELECT COUNT(*) AS total FROM room_assignments WHERE room_id=? AND move_out_date IS NULL',[b.room_id]);
     const [reserved]=await db.execute('SELECT COUNT(*) AS total FROM tenant_invitations WHERE room_id=? AND status="pending"',[b.room_id]);
-    const [capacity]=await db.execute('SELECT capacity FROM rooms WHERE id=?',[b.room_id]);
-    if(Number(occupied[0].total)+Number(reserved[0].total)>=Number(capacity[0].capacity)) fail('This room has no available spaces.',409);
-    await db.execute('INSERT INTO tenant_invitations(room_id,tenant_id,email,move_in_date,agreed_rent) VALUES (?,?,?,?,?)',[b.room_id,tenantId,email,start,rent]);
+    if(Number(occupied[0].total)+Number(reserved[0].total)>=Number(rooms[0].capacity)) fail('This room has no available spaces.',409);
+    await db.execute('INSERT INTO tenant_invitations(room_id,tenant_id,email,move_in_date,agreed_rent) VALUES (?,?,?,?,?)',[b.room_id,tenantId,email,start,rooms[0].monthly_rent]);
   }); res.status(201).json({message:'Invitation created. The tenant can accept it on their Profile page.'});
 });
 router.get('/tenancy',requireRole('tenant'),async (req,res) => {
