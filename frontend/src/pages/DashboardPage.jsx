@@ -9,15 +9,15 @@ import { Notice } from '../components/RecordForm';
 import { errorMessage, pesos } from '../services/records';
 
 const cardTones = {
-  teal: 'border-t-brand-600 bg-gradient-to-br from-[#c7eee6] to-[#e7f8f3] text-brand-900',
-  blue: 'border-t-[#3b7ca3] bg-gradient-to-br from-[#d4eafb] to-[#ecf5fc] text-[#153a56]',
-  ocean: 'border-t-[#178693] bg-gradient-to-br from-[#c9edf0] to-[#e9f8f8] text-[#124b55]',
-  violet: 'border-t-[#607ba1] bg-gradient-to-br from-[#dce7f5] to-[#f0f5fb] text-[#263f60]',
+  teal: 'border-[#0a6e67] bg-gradient-to-br from-[#0f8277] to-[#0a5d5c] text-white',
+  blue: 'border-[#214e70] bg-gradient-to-br from-[#245b7c] to-[#173b5b] text-white',
+  ocean: 'border-[#b7e3df] bg-gradient-to-br from-[#d8f2ed] to-[#f0faf8] text-[#164b50]',
+  violet: 'border-[#d4e0ef] bg-gradient-to-br from-[#e5eef9] to-[#f3f7fc] text-[#263f60]',
 };
 
 const iconTones = {
-  teal: 'bg-white/70 text-brand-700',
-  blue: 'bg-white/70 text-[#29658a]',
+  teal: 'bg-white/15 text-white',
+  blue: 'bg-white/15 text-white',
   ocean: 'bg-white/70 text-[#147685]',
   violet: 'bg-white/70 text-[#496991]',
 };
@@ -38,17 +38,17 @@ const linkIconTones = {
 
 function DashboardMetric({ to, tone, icon: Icon, label, value, hint, status, photo }) {
   const Card = to ? Link : 'div';
-  return <Card {...(to ? { to } : {})} className={`group flex min-h-44 flex-col rounded-2xl border border-x-white/80 border-b-white/80 border-t-4 p-5 shadow-[0_8px_24px_rgba(16,55,68,0.09)] ${to ? 'transition duration-200 hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(16,55,68,0.16)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700' : ''} ${cardTones[tone]}`}>
-    <div className="flex items-start justify-between gap-3"><p className="text-xs font-bold uppercase tracking-[0.08em]">{label}</p>{photo ? <img src={photo} alt={`Room ${value}`} className="h-20 w-24 shrink-0 rounded-xl border-2 border-white/80 object-cover shadow-sm" /> : <span className={`rounded-xl p-2.5 shadow-sm ${iconTones[tone]}`}><Icon size={20} aria-hidden="true" /></span>}</div>
-    <div className="mt-3 flex flex-wrap items-center gap-2"><p className="break-words text-3xl font-bold tracking-tight" aria-label={`${label}: ${value ?? 'no data yet'}`}>{value ?? '—'}</p>{status && <span className="rounded-full border border-current/15 bg-white/65 px-2.5 py-1 text-[11px] font-semibold">{status}</span>}</div>
-    <div className="mt-auto flex items-end justify-between gap-3 border-t border-current/10 pt-3"><p className="text-xs leading-5 opacity-80">{hint}</p>{to && <ArrowRight size={18} className="shrink-0 transition group-hover:translate-x-1" aria-hidden="true" />}</div>
+  return <Card {...(to ? { to } : {})} className={`group flex min-h-48 flex-col rounded-[20px] border p-5 shadow-[0_10px_24px_rgba(16,55,68,0.10)] sm:p-6 ${to ? 'transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_32px_rgba(16,55,68,0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700' : ''} ${cardTones[tone]}`}>
+    <div className="flex items-start justify-between gap-3"><p className="text-sm font-semibold leading-5">{label}</p>{photo ? <img src={photo} alt={`Room ${value}`} className="h-20 w-24 shrink-0 rounded-xl border-2 border-white/80 object-cover shadow-sm" /> : <span className={`rounded-xl p-2.5 ${iconTones[tone]}`}><Icon size={21} aria-hidden="true" /></span>}</div>
+    <div className="mt-5 flex flex-wrap items-center gap-2.5"><p className="break-words text-3xl font-bold tracking-tight" aria-label={`${label}: ${value ?? 'no data yet'}`}>{value ?? '—'}</p>{status && <span className="rounded-full border border-current/15 bg-white/20 px-2.5 py-1 text-xs font-semibold">{status}</span>}</div>
+    <div className="mt-auto flex items-end justify-between gap-3 border-t border-current/15 pt-3"><p className="text-sm leading-5 opacity-85">{hint}</p>{to && <ArrowRight size={19} className="shrink-0 transition group-hover:translate-x-1" aria-hidden="true" />}</div>
   </Card>;
 }
 
 function DashboardLink({ to, tone, icon: Icon, title, description }) {
-  return <Link to={to} className={`group flex min-h-24 items-center gap-3 rounded-2xl border border-white bg-gradient-to-r p-4 text-slate-900 shadow-[0_6px_20px_rgba(16,55,68,0.08)] transition duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-[0_12px_25px_rgba(16,55,68,0.14)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${linkTones[tone]}`}>
-    <span className={`rounded-xl bg-gradient-to-br p-3 text-white shadow-sm ${linkIconTones[tone]}`}><Icon size={21} aria-hidden="true" /></span>
-    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{title}</span><span className="mt-0.5 block text-xs leading-5 text-slate-600">{description}</span></span>
+  return <Link to={to} className={`group flex min-h-28 items-center gap-4 rounded-2xl border border-slate-200 bg-gradient-to-r p-4 text-slate-900 shadow-[0_6px_20px_rgba(16,55,68,0.07)] transition duration-200 hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_12px_25px_rgba(16,55,68,0.14)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${linkTones[tone]}`}>
+    <span className={`rounded-xl bg-gradient-to-br p-3 text-white shadow-sm ${linkIconTones[tone]}`}><Icon size={22} aria-hidden="true" /></span>
+    <span className="min-w-0 flex-1"><span className="block text-base font-semibold text-[#0b2545]">{title}</span><span className="mt-1 block text-sm leading-5 text-slate-600">{description}</span></span>
     <ArrowRight size={18} className="shrink-0 text-brand-700 transition group-hover:translate-x-1" aria-hidden="true" />
   </Link>;
 }
@@ -77,7 +77,7 @@ function OccupancyChart({ overview }) {
   return <SectionCard title="Room capacity" description="Current tenants across your rooms" action={<Link to="/rooms" className="text-sm font-semibold text-brand-700 hover:underline">View rooms</Link>}>
     {!capacity ? <EmptySection icon={DoorOpen} title="No rooms added yet" description="Add a room to see occupancy here." /> : <div className="flex flex-wrap items-center gap-7">
       <div role="img" aria-label={`${tenants} of ${capacity} spaces occupied, ${available} available`} className="relative grid h-40 w-40 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(#0d9488 ${share}%, #e2e8f0 ${share}% 100%)` }}><div className="grid h-28 w-28 place-content-center rounded-full bg-white text-center"><strong className="text-3xl text-slate-900">{share}%</strong><span className="text-xs text-slate-500">occupied</span></div></div>
-      <dl className="grid flex-1 grid-cols-2 gap-3 text-sm"><div className="rounded-xl bg-slate-50 p-4"><dt className="text-slate-500">Tenants</dt><dd className="mt-1 text-xl font-bold text-brand-800">{tenants}</dd></div><div className="rounded-xl bg-slate-50 p-4"><dt className="text-slate-500">Available spaces</dt><dd className="mt-1 text-xl font-bold text-slate-900">{available}</dd></div><div className="rounded-xl bg-slate-50 p-4"><dt className="text-slate-500">Rooms</dt><dd className="mt-1 text-xl font-bold text-slate-900">{overview.rooms}</dd></div><div className="rounded-xl bg-slate-50 p-4"><dt className="text-slate-500">Rooms with tenants</dt><dd className="mt-1 text-xl font-bold text-slate-900">{overview.occupied}</dd></div></dl>
+      <dl className="grid flex-1 grid-cols-2 gap-3 text-sm"><div className="rounded-xl bg-brand-50 p-4"><dt className="font-medium text-brand-900">Tenants</dt><dd className="mt-1 text-2xl font-bold text-brand-800">{tenants}</dd></div><div className="rounded-xl bg-[#eef5fb] p-4"><dt className="font-medium text-[#234a61]">Available spaces</dt><dd className="mt-1 text-2xl font-bold text-[#0b2545]">{available}</dd></div><div className="rounded-xl bg-[#eef5fb] p-4"><dt className="font-medium text-[#234a61]">Rooms</dt><dd className="mt-1 text-2xl font-bold text-[#0b2545]">{overview.rooms}</dd></div><div className="rounded-xl bg-brand-50 p-4"><dt className="font-medium text-brand-900">Rooms with tenants</dt><dd className="mt-1 text-2xl font-bold text-brand-800">{overview.occupied}</dd></div></dl>
     </div>}
   </SectionCard>;
 }
@@ -149,9 +149,9 @@ export default function DashboardPage() {
     { label: 'Paid bills', icon: Receipt, value: finance?.summary.paid_bills, hint: 'Fully paid bills', status: 'Total', tone: 'violet' },
   ];
   if (!landlord) return <TenantDashboard user={user} firstName={firstName} metrics={metrics} finance={finance} overview={overview} loading={loading} error={error} onRefresh={() => { setLoading(true); setError(''); setRefresh(n => n + 1); }} />;
-  return <div className="relative isolate overflow-hidden rounded-[28px] border border-white bg-gradient-to-br from-[#effaf9] via-[#f5fafc] to-[#eef3fb] p-4 shadow-sm sm:p-6 lg:p-8">
+  return <div className="relative isolate overflow-hidden rounded-[28px] border border-slate-200 bg-[#f7fafb] p-4 shadow-sm sm:p-6 lg:p-8">
     <div aria-hidden="true" className="pointer-events-none absolute -left-20 top-72 -z-10 h-80 w-80 rounded-full bg-brand-100/60 blur-3xl" />
-    <div className="space-y-7">
+    <div className="space-y-8">
     <div className="flex flex-wrap items-start justify-between gap-4"><div><span className="inline-flex rounded-full bg-brand-100 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-brand-800">Overview</span><h1 className="mt-3 text-2xl font-bold tracking-tight text-[#0b2545] sm:text-3xl">Dashboard</h1><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">{landlord ? 'Your property, tenants, bills, and payments at a glance.' : 'Your room, bills, and payments at a glance.'}</p></div><button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-[#0b4350] shadow-sm transition hover:border-brand-300 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50" disabled={loading} onClick={() => { setLoading(true); setError(''); setRefresh(n => n + 1); }}><RefreshCw size={16} aria-hidden="true" />Refresh</button></div>
     <Notice error={error} />
     <section className="relative flex flex-wrap items-center justify-between gap-5 overflow-hidden rounded-2xl bg-gradient-to-r from-[#0b3643] via-[#0d4a50] to-brand-800 p-6 text-white shadow-[0_12px_28px_rgba(10,70,75,0.18)] sm:p-8">
@@ -164,7 +164,7 @@ export default function DashboardPage() {
       <DashboardAlert finance={finance} landlord={landlord} />
       <section aria-label="Overview figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(metric => <DashboardMetric key={metric.label} {...metric} />)}</section>
     </>}
-    <section aria-labelledby="dashboard-links"><div className="mb-4"><h2 id="dashboard-links" className="text-xl font-bold text-[#0b2545]">Go to</h2><p className="mt-1 text-sm text-slate-600">Quick access to {landlord ? 'your boarding house pages' : 'your room and tenant services'}</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-labelledby="dashboard-links"><div className="mb-4"><h2 id="dashboard-links" className="text-xl font-bold text-[#0b2545]">Manage your property</h2><p className="mt-1 text-sm text-slate-600">Open your boarding house pages.</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {landlord ? <><DashboardLink to="/property" tone="teal" icon={Building2} title="Boarding house" description="Details and house rules" /><DashboardLink to="/rooms" tone="blue" icon={DoorOpen} title="Rooms" description="Capacity and room photos" /><DashboardLink to="/tenants" tone="violet" icon={Users} title="Tenants" description="Invitations and assignments" /><DashboardLink to="/applications" tone="ocean" icon={ClipboardList} title="Applications" description="Review room requests" /></> : <DashboardLink to="/my-room" tone="teal" icon={DoorOpen} title="My room" description="Room and house rules" />}
       <DashboardLink to="/billing" tone="ocean" icon={Receipt} title="Billing & Payments" description="Bills, payments, and history" /><DashboardLink to="/maintenance" tone="blue" icon={Wrench} title="Maintenance" description="Repair requests" /><DashboardLink to="/announcements" tone="violet" icon={Bell} title="Announcements" description="Property notices" />
     </div></section>
