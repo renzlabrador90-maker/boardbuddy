@@ -7,6 +7,7 @@ import { EmptySection, PageBanner, SectionCard } from '../components/AppUI';
 import { Notice, buttonClass, secondaryClass } from '../components/RecordForm';
 import { errorMessage, pesos } from '../services/records';
 import MyApplicationsSection from './MyApplicationsSection';
+import ApplicationIdPreview from '../components/ApplicationIdPreview';
 
 const input = 'mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100';
 
@@ -83,7 +84,7 @@ export default function AvailableRoomsPage() {
           <label className="text-sm font-medium text-slate-700">Contact number<input className={input} type="tel" required maxLength={30} value={form.contact_number} onChange={e => setForm({ ...form, contact_number: e.target.value })} /></label>
           <label className="text-sm font-medium text-slate-700 sm:col-span-2">Email address <span className="font-normal text-slate-500">(optional)</span><input className={input} type="email" maxLength={255} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></label>
         </div>
-        <div><p className="text-sm font-medium text-slate-700">Valid ID</p><label className={`${buttonClass} mt-2 inline-flex min-h-11 cursor-pointer items-center px-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-700`}>Choose ID<input className="sr-only" type="file" accept="image/jpeg,image/png,application/pdf" onChange={chooseId} /></label><span className="ml-3 text-sm text-slate-600">{fileName || 'No file chosen'}</span><p className="mt-2 text-xs text-slate-500">JPEG, PNG, or PDF under 2 MB. Only you and this landlord can view it.</p></div>
+        <div><p className="text-sm font-medium text-slate-700">Valid ID</p><label className={`${buttonClass} mt-2 inline-flex min-h-11 cursor-pointer items-center px-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-700`}>Choose ID<input className="sr-only" type="file" accept="image/jpeg,image/png,application/pdf" onChange={chooseId} /></label><span className="ml-3 text-sm text-slate-600">{fileName || 'No file chosen'}</span><p className="mt-2 text-xs text-slate-500">JPEG, PNG, or PDF under 2 MB. Only you and this landlord can view it.</p><ApplicationIdPreview value={form.valid_id} fileName={fileName} disabled={busy} onRemove={() => { setForm(current => ({ ...current, valid_id: null })); setFileName(''); setError(''); }} /></div>
         <label className="block text-sm font-medium text-slate-700">Additional notes <span className="font-normal text-slate-500">(optional)</span><textarea className={`${input} min-h-28`} maxLength={2000} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="Anything the landlord should know?" /></label>
         <div className="flex flex-wrap gap-3"><button className={`${buttonClass} min-h-11 px-6`}>{busy ? 'Sending…' : 'Submit application'}</button><button type="button" className={`${secondaryClass} min-h-11`} onClick={() => { setSelectedId(null); setForm(null); setError(''); }}>Cancel</button></div>
       </fieldset></form>
