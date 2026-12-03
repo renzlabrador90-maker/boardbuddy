@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, CalendarDays, DoorOpen, MapPin, Phone, Users, Wallet } from 'lucide-react';
+import { Building2, CalendarDays, DoorOpen, Expand, MapPin, Phone, Users, Wallet, X } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/useAuth';
 import { PageBanner, SectionCard, EmptySection } from '../components/AppUI';
 import { Notice, buttonClass, secondaryClass } from '../components/RecordForm';
 import { errorMessage, pesos } from '../services/records';
+import './MyRoomPage.css';
 
 export default function MyRoomPage() {
   const { user } = useAuth();
@@ -14,6 +15,7 @@ export default function MyRoomPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const photoDialogRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -37,13 +39,14 @@ export default function MyRoomPage() {
         </SectionCard>
       ) : (
         <>
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_12px_30px_rgba(16,55,68,0.08)]">
-            {room.photo ? <img src={room.photo} alt={`Your assigned room ${room.room_number}`} className="max-h-96 w-full object-cover" /> : <div className="flex h-40 items-center justify-center bg-gradient-to-r from-[#0b2545] to-brand-800 text-white"><DoorOpen size={48} aria-hidden="true" /><span className="ml-4 text-sm">Room photo not added yet</span></div>}
+          <section className="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-[0_16px_36px_rgba(16,55,68,0.11)]">
+            {room.photo ? <div className="relative h-[clamp(19rem,48vw,36rem)] overflow-hidden bg-brand-50"><img src={room.photo} alt={`Your assigned room ${room.room_number}`} className="my-room-photo absolute inset-0 h-full w-full object-cover object-center" /><button type="button" className="absolute bottom-4 right-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/95 px-4 py-2 text-sm font-semibold text-[#0b2545] shadow-lg transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={() => photoDialogRef.current?.showModal()}><Expand size={17} aria-hidden="true" />View full photo</button></div> : <div className="flex h-64 items-center justify-center bg-gradient-to-r from-[#0b2545] to-brand-800 text-white"><DoorOpen size={48} aria-hidden="true" /><span className="ml-4 text-sm">Room photo not added yet</span></div>}
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 bg-white px-5 py-5 sm:px-6">
               <div className="flex items-center gap-3"><span className="hidden rounded-xl bg-brand-50 p-3 text-brand-700 sm:inline-flex"><DoorOpen size={23} aria-hidden="true" /></span><div><p className="text-xs font-semibold uppercase tracking-[0.1em] text-brand-700">{room.name || 'Your boarding house'}</p><h2 className="mt-1 text-2xl font-bold text-[#0b2545]">Room {room.room_number}</h2></div></div>
               <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800"><span className="h-2 w-2 rounded-full bg-brand-600" aria-hidden="true" />Assigned to you</span>
             </div>
           </section>
+          {room.photo && <dialog ref={photoDialogRef} aria-label={`Full photo of Room ${room.room_number}`} className="m-auto w-[min(94vw,1480px)] max-w-none rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl backdrop:bg-[#0b2545]/85 sm:p-4" onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}><div className="mb-3 flex items-center justify-between gap-4"><p className="font-bold text-[#0b2545]">Room {room.room_number}</p><button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-100" onClick={() => photoDialogRef.current?.close()}><X size={17} aria-hidden="true" />Close</button></div><img src={room.photo} alt={`Full view of Room ${room.room_number}`} className="h-[min(78vh,880px)] w-full rounded-xl object-contain" /></dialog>}
           <dl className="grid gap-4 sm:grid-cols-3">
             <Detail icon={Wallet} label="Agreed monthly rent" value={pesos(room.agreed_rent)} tone="teal" />
             <Detail icon={CalendarDays} label="Move-in date" value={room.move_in_date} tone="blue" />
