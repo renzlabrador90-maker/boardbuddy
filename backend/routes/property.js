@@ -76,12 +76,24 @@ router.put('/property', landlord, async (req,res) => {
   res.json({message:'Property saved.'});
 });
 router.get('/rooms',landlord,async (req,res) => {
-  const [rows]=await pool.execute('SELECT r.*,p.photo,(SELECT COUNT(*) FROM room_assignments a WHERE a.room_id=r.id AND a.move_out_date IS NULL) AS occupied,(SELECT COUNT(*) FROM tenant_invitations i WHERE i.room_id=r.id AND i.status="pending") AS reserved FROM rooms r LEFT JOIN room_photos p ON p.room_id=r.id WHERE r.landlord_id=? ORDER BY r.room_number',[req.user.id]);
+  const [rows]=await pool.execute('SELECT r.*,p.photo,(SELECT COUNT(*) FROM room_assignments a WHERE a.room_id=r.id AND a.move_out_date IS NULL) AS occupied,(SELECT COUNT(*) FROM tenant_invitations i WHERE i.room_id=r.id AND i.status="pending") AS reserved,(EXISTS(SELECT 1 FROM room_assignments a WHERE a.room_id=r.id) OR EXISTS(SELECT 1 FROM tenant_invitations i WHERE i.room_id=r.id) OR EXISTS(SELECT 1 FROM room_applications app WHERE app.room_id=r.id)) AS has_history FROM rooms r LEFT JOIN room_photos p ON p.room_id=r.id WHERE r.landlord_id=? ORDER BY r.room_number',[req.user.id]);
   const [photos]=await pool.execute('SELECT g.room_id,g.photo FROM room_gallery_photos g JOIN rooms r ON r.id=g.room_id WHERE r.landlord_id=? ORDER BY g.position,g.id',[req.user.id]);
   res.json(rows.map(room=>({...room,gallery:photos.filter(item=>item.room_id===room.id).map(item=>item.photo)})));
 });
 router.post('/rooms',landlord,async (req,res) => saveRoom(req,res));
 router.put('/rooms/:id',landlord,async (req,res) => saveRoom(req,res));
+router.delete('/rooms/:id',landlord,async (req,res) => {
+  const roomId=Number(req.params.id);
+  if (!Number.isSafeInteger(roomId) || roomId<1) fail('Room not found.',404);
+  await transaction(async db => {
+    const [rooms]=await db.execute('SELECT id FROM rooms WHERE id=? AND landlord_id=? FOR UPDATE',[roomId,req.user.id]);
+    if (!rooms.length) fail('Room not found.',404);
+    const [history]=await db.execute('SELECT (SELECT COUNT(*) FROM room_assignments WHERE room_id=?) AS assignments,(SELECT COUNT(*) FROM tenant_invitations WHERE room_id=?) AS invitations,(SELECT COUNT(*) FROM room_applications WHERE room_id=?) AS applications',[roomId,roomId,roomId]);
+    if (Number(history[0].assignments)+Number(history[0].invitations)+Number(history[0].applications)>0) fail('This room has tenant, invitation, or application history and cannot be deleted.',409);
+    await db.execute('DELETE FROM rooms WHERE id=? AND landlord_id=?',[roomId,req.user.id]);
+  });
+  res.json({message:'Room deleted.'});
+});
 async function saveRoom(req,res) {
   const b=req.body, number=text(b.room_number,30,true), rent=money(b.monthly_rent), image=photo(b.photo), capacity=Number(b.capacity);
   const description=text(b.description ?? '',3000), amenities=text(b.amenities ?? '',2000);
@@ -112,7 +124,7 @@ async function saveRoom(req,res) {
   }); res.json({id,message:'Room saved.'});
 }
 router.get('/tenants',landlord,async (req,res) => {
-  const [tenants]=await pool.execute('SELECT a.id,u.full_name,u.username,u.email,u.phone,(SELECT p.photo FROM user_profiles p WHERE p.user_id=u.id) AS photo,r.room_number,DATE_FORMAT(a.move_in_date,"%Y-%m-%d") AS move_in_date,d.agreed_rent FROM room_assignments a JOIN users u ON u.id=a.tenant_id JOIN rooms r ON r.id=a.room_id LEFT JOIN assignment_details d ON d.assignment_id=a.id WHERE r.landlord_id=? AND a.move_out_date IS NULL',[req.user.id]);
+  const [tenants]=await pool.execute('SELECT a.id,a.room_id,u.full_name,u.username,u.email,u.phone,(SELECT p.photo FROM user_profiles p WHERE p.user_id=u.id) AS photo,r.room_number,DATE_FORMAT(a.move_in_date,"%Y-%m-%d") AS move_in_date,d.agreed_rent FROM room_assignments a JOIN users u ON u.id=a.tenant_id JOIN rooms r ON r.id=a.room_id LEFT JOIN assignment_details d ON d.assignment_id=a.id WHERE r.landlord_id=? AND a.move_out_date IS NULL',[req.user.id]);
   const [invitations]=await pool.execute('SELECT i.*,u.username,p.photo,r.room_number FROM tenant_invitations i LEFT JOIN users u ON u.id=i.tenant_id LEFT JOIN user_profiles p ON p.user_id=u.id JOIN rooms r ON r.id=i.room_id WHERE r.landlord_id=? AND i.status="pending"',[req.user.id]); res.json({tenants,invitations});
 });
 router.get('/tenant-lookup',landlord,async (req,res) => {
@@ -180,6 +192,7 @@ router.post('/tenants/:id/move-out',landlord,async (req,res) => {
 });
 router.use((error,_req,res,_next) => {
   if (error.code==='ER_DUP_ENTRY') return res.status(409).json({message:'This room number already exists, or the tenant already has an active room.'});
+  if (error.code==='ER_ROW_IS_REFERENCED_2' || error.code==='ER_ROW_IS_REFERENCED') return res.status(409).json({message:'This room has related records and cannot be deleted.'});
   if (error.status) return res.status(error.status).json({message:error.message});
   console.error('Property API:',error.code || error.message); res.status(500).json({message:'Unable to save or load details. Check the database setup and try again.'});
 });
