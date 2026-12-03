@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
 import { useAuth } from "../context/useAuth";
@@ -13,6 +13,25 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [pendingGoogleCredential, setPendingGoogleCredential] = useState(null);
+  const identifierRef = useRef(null);
+  const passwordRef = useRef(null);
+
+  useEffect(() => {
+    function clearSavedFields() {
+      setForm({ identifier: "", password: "" });
+      if (identifierRef.current) identifierRef.current.value = "";
+      if (passwordRef.current) passwordRef.current.value = "";
+    }
+
+    clearSavedFields();
+    const frame = window.requestAnimationFrame(clearSavedFields);
+    window.addEventListener("pageshow", clearSavedFields);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("pageshow", clearSavedFields);
+    };
+  }, []);
 
   if (user) return <Navigate to="/dashboard" replace />;
 
@@ -23,15 +42,19 @@ export default function LoginPage() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
+    const credentials = {
+      identifier: identifierRef.current?.value ?? form.identifier,
+      password: passwordRef.current?.value ?? form.password,
+    };
 
-    if (!form.identifier.trim() || !form.password) {
+    if (!credentials.identifier.trim() || !credentials.password) {
       setError("Please enter your username or email and password.");
       return;
     }
 
     setLoading(true);
     try {
-      await login(form);
+      await login(credentials);
       navigate("/dashboard");
     } catch (err) {
       setError(err.response?.data?.message || err.message);
@@ -42,9 +65,29 @@ export default function LoginPage() {
 
   async function handleGoogle(credential) {
     setError("");
+    setPendingGoogleCredential(null);
     setLoading(true);
     try {
       await googleSignIn(credential);
+      navigate("/dashboard");
+    } catch (err) {
+      if (err.response?.data?.code === "ROLE_REQUIRED") {
+        setPendingGoogleCredential(credential);
+      } else {
+        setError(err.response?.data?.message || err.message);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function finishGoogleRegistration(role) {
+    if (!pendingGoogleCredential || loading) return;
+    setError("");
+    setLoading(true);
+    try {
+      await googleSignIn(pendingGoogleCredential, role);
+      setPendingGoogleCredential(null);
       navigate("/dashboard");
     } catch (err) {
       setError(err.response?.data?.message || err.message);
@@ -83,19 +126,19 @@ export default function LoginPage() {
 
           {error && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-6">
             <div>
               <label htmlFor="login-identifier" className="mb-2 block text-sm font-semibold text-slate-700">Username or email</label>
               <div className="relative">
                 <UserRound size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-                <input id="login-identifier" type="text" name="identifier" autoComplete="username" required value={form.identifier} onChange={handleChange} className="login-page__input min-h-14 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-4 text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" placeholder="Enter your username or email" />
+                <input ref={identifierRef} id="login-identifier" type="text" name="identifier" autoComplete="off" required value={form.identifier} onChange={handleChange} className="login-page__input min-h-14 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-4 text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" placeholder="Enter your username or email" />
               </div>
             </div>
             <div>
               <label htmlFor="login-password" className="mb-2 block text-sm font-semibold text-slate-700">Password</label>
               <div className="relative">
                 <LockKeyhole size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-                <input id="login-password" type={showPassword ? "text" : "password"} name="password" autoComplete="current-password" required value={form.password} onChange={handleChange} className="login-page__input min-h-14 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-12 text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" placeholder="Enter your password" />
+                <input ref={passwordRef} id="login-password" type={showPassword ? "text" : "password"} name="password" autoComplete="off" required value={form.password} onChange={handleChange} className="login-page__input min-h-14 w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-12 text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100" placeholder="Enter your password" />
                 <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-slate-500 transition-colors hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>
                   {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
                 </button>
@@ -107,8 +150,27 @@ export default function LoginPage() {
           </form>
 
           <div className="mt-7">
-            <div className="mb-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500"><span className="h-px flex-1 bg-slate-200" /><span>Or sign in with</span><span className="h-px flex-1 bg-slate-200" /></div>
-            <GoogleButton onCredential={handleGoogle} showDivider={false} showUnavailable />
+            <div className="mb-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500"><span className="h-px flex-1 bg-slate-200" /><span>Or</span><span className="h-px flex-1 bg-slate-200" /></div>
+            <div className="rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50 to-slate-50 px-4 py-5 shadow-[0_6px_20px_rgba(11,37,69,0.05)] sm:px-5 sm:py-6">
+              <div className="mb-4 text-center">
+                <p className="text-base font-semibold text-[#0b2545]">Sign in with Google</p>
+                <p className="mt-1 text-sm text-slate-600">Choose your Google account to continue.</p>
+              </div>
+              <div className="login-page__google-button">
+                <GoogleButton onCredential={handleGoogle} showDivider={false} showUnavailable />
+              </div>
+            </div>
+            {pendingGoogleCredential && (
+              <div className="mt-4 rounded-2xl border border-teal-200 bg-teal-50 p-4" aria-label="Choose your account type">
+                <p className="font-semibold text-[#0b2545]">Choose your account type</p>
+                <p className="mt-1 text-sm text-slate-600">Your Google account is new to BoardBuddy. Choose how you will use it.</p>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  <button type="button" disabled={loading} onClick={() => finishGoogleRegistration("tenant")} className="min-h-11 rounded-xl bg-brand-700 px-4 font-semibold text-white transition hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-60">I am a tenant</button>
+                  <button type="button" disabled={loading} onClick={() => finishGoogleRegistration("landlord")} className="min-h-11 rounded-xl bg-[#0b2545] px-4 font-semibold text-white transition hover:bg-[#143b66] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b2545] disabled:opacity-60">I am a landlord</button>
+                </div>
+                <button type="button" disabled={loading} onClick={() => setPendingGoogleCredential(null)} className="mt-3 text-sm font-medium text-slate-600 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-700 disabled:opacity-60">Cancel</button>
+              </div>
+            )}
           </div>
 
           <div className="mt-6 border-t border-slate-200 pt-6 text-center">

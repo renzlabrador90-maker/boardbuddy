@@ -45,6 +45,13 @@
   box-shadow: 0 4px 10px rgba(15, 118, 110, 0.2);
 }
 
+@media (min-width: 640px) {
+  .login-page__google-button {
+    margin-block: 0.25rem;
+    transform: scale(1.12);
+  }
+}
+
 .login-page__spinner {
   width: 1rem;
   height: 1rem;

@@ -43,7 +43,7 @@ export function AuthProvider({ children }) {
   }
 
   async function register(details) {
-    await saveSession(await registerRequest(details));
+    return registerRequest(details);
   }
 
   async function googleSignIn(credential, role) {

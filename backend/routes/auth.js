@@ -63,9 +63,8 @@ router.post("/register", async (req, res) => {
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
-  let result;
   try {
-    [result] = await pool.execute(
+    await pool.execute(
       "INSERT INTO users (full_name, username, email, password_hash, role) VALUES (?, ?, ?, ?, ?)",
       [name, normalizedUsername, normalizedEmail, passwordHash, role]
     );
@@ -76,8 +75,7 @@ router.post("/register", async (req, res) => {
     throw error;
   }
 
-  const user = { id: result.insertId, full_name: name, username: normalizedUsername, email: normalizedEmail, role };
-  res.status(201).json({ token: makeToken(user.id), user });
+  res.status(201).json({ message: "Account created. Please log in with your username or email and password." });
 });
 
 router.post("/login", async (req, res) => {
@@ -141,11 +139,35 @@ router.post("/google", async (req, res) => {
     return res.json({ token: makeToken(user.id), user });
   }
 
-  const [emailUsers] = await pool.execute("SELECT id FROM users WHERE email = ? LIMIT 1", [email]);
+  const [emailUsers] = await pool.execute(
+    "SELECT id, full_name, username, email, google_id, role FROM users WHERE email = ? LIMIT 1",
+    [email]
+  );
   if (emailUsers.length > 0) {
-    return res.status(409).json({
-      message: "This email already has a password account. Sign in with your password.",
-    });
+    const user = emailUsers[0];
+    if (user.google_id) {
+      return res.status(409).json({ message: "This email is linked to another Google account." });
+    }
+    const googleOwnsEmail = email.endsWith("@gmail.com") ||
+      (typeof profile.hd === "string" && email.endsWith(`@${profile.hd.toLowerCase()}`));
+    if (!googleOwnsEmail) {
+      return res.status(409).json({ message: "This email already has an account. Sign in with your password." });
+    }
+    try {
+      const [linked] = await pool.execute(
+        "UPDATE users SET google_id = ? WHERE id = ? AND google_id IS NULL",
+        [profile.sub, user.id]
+      );
+      if (linked.affectedRows !== 1) {
+        return res.status(409).json({ message: "This account changed. Please try again." });
+      }
+    } catch (error) {
+      if (error.code === "ER_DUP_ENTRY") {
+        return res.status(409).json({ message: "This Google account is already linked. Please try signing in again." });
+      }
+      throw error;
+    }
+    return res.json({ token: makeToken(user.id), user: publicUser(user) });
   }
 
   if (role !== "landlord" && role !== "tenant") {
