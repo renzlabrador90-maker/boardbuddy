@@ -59,6 +59,11 @@ router.get('/property-overview', async (req,res) => {
   const [rows] = await pool.execute('SELECT r.room_number FROM room_assignments a JOIN rooms r ON r.id=a.room_id WHERE a.tenant_id=? AND a.move_out_date IS NULL',[req.user.id]);
   res.json({room:rows[0]?.room_number || 'Unassigned'});
 });
+router.get('/dashboard-card-visuals', landlord, async (req,res) => {
+  const [rooms]=await pool.execute('SELECT r.room_number,p.photo FROM rooms r LEFT JOIN room_photos p ON p.room_id=r.id WHERE r.landlord_id=? AND EXISTS(SELECT 1 FROM room_assignments a WHERE a.room_id=r.id AND a.move_out_date IS NULL) ORDER BY r.room_number,r.id LIMIT 3',[req.user.id]);
+  const [tenants]=await pool.execute('SELECT u.id,u.full_name,p.photo FROM room_assignments a JOIN rooms r ON r.id=a.room_id JOIN users u ON u.id=a.tenant_id JOIN user_profiles p ON p.user_id=u.id WHERE r.landlord_id=? AND a.move_out_date IS NULL AND p.photo IS NOT NULL AND p.photo<>"" ORDER BY a.id DESC',[req.user.id]);
+  res.set('Cache-Control','no-store').json({rooms,tenants});
+});
 router.put('/profile', async (req,res) => {
   const name = text(req.body.full_name,150,true), phone = text(req.body.phone,30), image = photo(req.body.photo);
   await transaction(async db => {
