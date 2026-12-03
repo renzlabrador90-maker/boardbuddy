@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Banknote, CalendarDays, CheckCircle2, CircleAlert, CreditCard, Landmark, Receipt, RefreshCw, Smartphone, Wallet } from 'lucide-react';
+import { Banknote, CalendarDays, CheckCircle2, CircleAlert, CreditCard, DoorOpen, Landmark, Receipt, RefreshCw, Smartphone, Wallet } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import api from '../services/api';
 import { errorMessage, pesos } from '../services/records';
-import { EmptySection, PageBanner, SectionCard } from './AppUI';
+import { EmptySection, PageBanner } from './AppUI';
 import { Field, Notice, buttonClass, secondaryClass, inputClass } from './RecordForm';
 import StatusBadge from './StatusBadge';
 import PaymentReceipt from './PaymentReceipt';
@@ -19,6 +19,7 @@ const methods = [
   { name: 'GCash', icon: Smartphone, description: 'Use the details your landlord provides.', card: 'border-[#bddcf0] bg-gradient-to-br from-[#e5f3fb] to-[#f5fafe] text-[#194b6c]', iconStyle: 'bg-[#d0e8f8] text-[#23658d]' },
   { name: 'Bank Transfer', icon: Landmark, description: 'Use the account details your landlord provides.', card: 'border-[#cbd7e9] bg-gradient-to-br from-[#e9eef8] to-[#f6f8fc] text-[#2b4668]', iconStyle: 'bg-[#d9e3f2] text-[#3c5b83]' },
 ];
+const tabIcons = { bills: Receipt, pay: Wallet, records: CreditCard, verify: CheckCircle2, methods: Landmark };
 
 export default function FinancePage() {
   const { user } = useAuth();
@@ -87,12 +88,12 @@ export default function FinancePage() {
     ? new Date(`${billForm.due_date}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })
     : 'Not set';
 
-  return <div className="space-y-6">
+  return <div className="space-y-6 rounded-[28px] border border-white bg-gradient-to-br from-[#f0faf8] via-[#f6fafc] to-[#f1f4fb] p-4 shadow-sm sm:p-6 lg:p-8">
     <PageBanner eyebrow="Finances" title="Billing & Payments" description={owner ? 'Manage bills, review payments, and keep your records in one place.' : 'See your bills, record a payment, and check its status.'} action={<button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50" disabled={loading || busy} onClick={() => { setError(''); setLoading(true); setAttempt(value => value + 1); }}><RefreshCw size={16} aria-hidden="true" />Refresh records</button>} />
     <Notice error={error} message={message} />
-    <nav aria-label="Billing sections" className="flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">{tabs.map(item => <Link key={item.id} to={`/billing?tab=${item.id}`} aria-current={tab === item.id ? 'page' : undefined} className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${tab === item.id ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800'}`}>{item.label}{item.id === 'verify' && pendingPayments.length > 0 && <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${tab === item.id ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'}`}>{pendingPayments.length}</span>}</Link>)}</nav>
+    <nav aria-label="Billing sections" className="flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_8px_24px_rgba(11,37,69,0.06)]">{tabs.map(item => { const Icon = tabIcons[item.id]; return <Link key={item.id} to={`/billing?tab=${item.id}`} aria-current={tab === item.id ? 'page' : undefined} className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${tab === item.id ? 'bg-[#0b625e] text-white shadow-[0_5px_14px_rgba(8,123,114,0.22)]' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800'}`}><Icon size={17} aria-hidden="true" />{item.label}{item.id === 'verify' && pendingPayments.length > 0 && <span className={`ml-1 rounded-full px-2 py-0.5 text-xs ${tab === item.id ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'}`}>{pendingPayments.length}</span>}</Link>; })}</nav>
     {loading ? <p role="status" className="text-sm text-slate-600">Loading financial records…</p> : !data ? <button type="button" className={secondaryClass} onClick={() => { setError(''); setLoading(true); setAttempt(value => value + 1); }}>Try again</button> : <>
-      <section aria-label="Billing overview" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Billing overview"><div className="mb-4"><h2 className="text-lg font-bold text-[#0b2545]">At a glance</h2><p className="mt-1 text-sm text-slate-600">{owner ? 'Your property’s latest billing and payment totals.' : 'Your current bill and payment totals.'}</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {owner ? <>
           <FinanceMetric label="Outstanding balance" value={pesos(summary.outstanding)} hint="Across all issued bills" icon={Wallet} tone="navy" />
           <FinanceMetric label="Payments collected" value={pesos(summary.collected)} hint="Confirmed payments only" icon={CheckCircle2} tone="teal" />
@@ -104,7 +105,7 @@ export default function FinancePage() {
           <FinanceMetric label="Next due date" value={summary.next_due || 'None'} hint="Earliest unpaid bill" icon={CalendarDays} tone="mint" />
           <FinanceMetric label="Paid bills" value={summary.paid_bills} hint="Fully covered by confirmed payments" icon={CheckCircle2} tone="sky" />
         </>}
-      </section>
+      </div></section>
       {(summary.overdue > 0 || summary.due_soon > 0) && <div role="status" className={`flex gap-3 rounded-xl border p-4 text-sm ${summary.overdue ? 'border-red-200 bg-red-50 text-red-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}><CircleAlert size={20} className="shrink-0" aria-hidden="true" /><p>{summary.overdue} overdue bill(s). {summary.due_soon} bill(s) due within seven days. Pending payments do not clear a bill until confirmed.</p></div>}
       {tab === 'bills' && <>
         {owner ? <section className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-[0_12px_30px_rgba(11,37,69,0.08)]" aria-labelledby="create-bill-title">
@@ -113,7 +114,7 @@ export default function FinancePage() {
             <div><h2 id="create-bill-title" className="text-lg font-bold text-[#0b2545]">Create a bill</h2><p className="mt-0.5 text-sm text-slate-600">Add the charge and due date for your tenant.</p></div>
           </div>
           <form onSubmit={event => { event.preventDefault(); if (!duplicateBill) submit('/finance/bills', { ...billForm, title: billTitle }, () => setBillForm(emptyBill())); }}>
-            <fieldset disabled={busy} className="grid lg:grid-cols-[minmax(0,1fr)_320px]">
+            <fieldset disabled={busy} className="grid lg:grid-cols-[minmax(0,1fr)_350px]">
               <div className="space-y-5 p-5 sm:p-7">
                 <Field label="Bill title" required maxLength={150} value={billForm.title} onChange={event => setBillForm({ ...billForm, title: event.target.value })} />
                 <div className="grid gap-5 sm:grid-cols-2">
@@ -125,29 +126,29 @@ export default function FinancePage() {
                 {duplicateBill && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">This tenant already has a bill with this title for the selected month.</p>}
                 {!tenants.length && <p className="text-sm text-slate-600">Assign a tenant to a room before creating a bill.</p>}
               </div>
-              <div className="flex flex-col border-t border-brand-100 bg-[#eef8f6] p-5 sm:p-7 lg:border-l lg:border-t-0" aria-label="Bill preview">
+              <div className="flex flex-col border-t border-brand-100 bg-gradient-to-br from-[#e1f4ee] via-[#edf9f5] to-[#f4faf8] p-5 sm:p-7 lg:border-l lg:border-t-0" aria-label="Bill preview">
                 <p className="text-xs font-bold uppercase tracking-[0.15em] text-brand-700">Bill preview</p>
                 <p className="mt-4 break-words text-xl font-bold text-[#0b2545]">{billTitle || 'Bill title'}</p>
-                <div className="mt-5 flex items-center gap-3 rounded-xl bg-white/80 p-3">
+                <div className="mt-5 flex items-center gap-3 rounded-xl border border-white bg-white/80 p-3 shadow-sm">
                   {billTenant?.photo ? <img src={billTenant.photo} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" /> : <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-100 font-bold text-brand-800">{billTenant?.full_name?.charAt(0) || 'T'}</span>}
                   <div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{billTenant?.full_name || 'Choose a tenant'}</p><p className="text-xs text-slate-500">{billTenant ? `Room ${billTenant.room_number}` : 'Room will appear here'}</p></div>
                 </div>
-                <div className="mt-6 border-t border-brand-200 pt-5"><p className="text-xs font-semibold uppercase tracking-wide text-brand-800">Amount due</p><p className="mt-1 break-words text-3xl font-bold tracking-tight text-[#0b2545]">{Number(billForm.amount) > 0 ? pesos(billForm.amount) : '—'}</p></div>
+                <div className="mt-6 border-t border-brand-100 pt-5"><p className="text-xs font-semibold uppercase tracking-wide text-brand-800">Amount due</p><p className="mt-1 break-words text-3xl font-bold tracking-tight text-[#0b2545]">{Number(billForm.amount) > 0 ? pesos(billForm.amount) : '—'}</p></div>
                 <dl className="mt-5 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-slate-600">Billing month</dt><dd className="mt-1 font-semibold text-[#0b2545]">{billMonth}</dd></div><div><dt className="text-slate-600">Due date</dt><dd className="mt-1 font-semibold text-[#0b2545]">{billDueDate}</dd></div></dl>
                 <div className="mt-7 lg:mt-auto lg:pt-7"><button className={`${buttonClass} inline-flex min-h-12 w-full items-center justify-center gap-2`} disabled={!tenants.length || busy || duplicateBill}><Receipt size={17} aria-hidden="true" />{busy ? 'Saving…' : 'Create bill'}</button><p className="mt-3 text-center text-xs text-slate-600">The tenant will see this bill after you create it.</p></div>
               </div>
             </fieldset>
           </form>
-        </section> : assignment && <SectionCard title="Your agreed room rent" description="Your room agreement is shown here even before your landlord issues a bill."><div className="flex flex-wrap justify-between gap-4"><div><p className="font-semibold">{assignment.name} · Room {assignment.room_number}</p><p className="mt-2 text-sm text-slate-500">Move-in date: {assignment.move_in_date}</p></div><p className="text-2xl font-bold text-brand-800">{pesos(assignment.agreed_rent)}<span className="text-sm font-normal"> / month</span></p></div>{!data.bills.length && <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Your landlord has not issued a bill yet. Your rent agreement does not set a payment due date. Ask your landlord to create your bill.</p>}</SectionCard>}
-        <SectionCard title="Bills" description="Charges, due dates, and confirmed balances." action={<Filter value={billFilter} onChange={setBillFilter} options={['All', 'Unpaid', 'Due soon', 'Overdue', 'Partial', 'Paid']} />}>
+        </section> : assignment && <FinancePanel icon={DoorOpen} title="Your agreed room rent" description="Your room agreement is shown here even before your landlord issues a bill."><div className="flex flex-col gap-5 rounded-2xl border border-brand-100 bg-gradient-to-r from-[#edf9f5] to-white p-4 sm:flex-row sm:items-center sm:p-5"><div className="flex min-w-0 flex-1 items-center gap-4"><div className="relative shrink-0">{assignment.photo ? <img src={assignment.photo} alt={`Room ${assignment.room_number}`} className="h-20 w-24 rounded-xl object-cover shadow-sm sm:h-24 sm:w-28" /> : <span className="grid h-20 w-24 place-items-center rounded-xl bg-brand-100 text-brand-800 sm:h-24 sm:w-28"><DoorOpen size={30} aria-hidden="true" /></span>}{user.photo ? <img src={user.photo} alt={`${user.full_name}'s profile`} className="absolute -bottom-2 -right-2 h-10 w-10 rounded-full border-[3px] border-white object-cover shadow-sm" /> : <span className="absolute -bottom-2 -right-2 grid h-10 w-10 place-items-center rounded-full border-[3px] border-white bg-brand-700 text-sm font-bold text-white shadow-sm" aria-label={`${user.full_name} has no profile photo`}>{user.full_name.trim().charAt(0).toUpperCase()}</span>}</div><div className="min-w-0"><p className="break-words text-base font-bold text-[#0b2545]">{user.full_name}</p><p className="mt-1 break-words text-sm font-semibold text-brand-800">{assignment.name || 'Boarding house'} · Room {assignment.room_number}</p><p className="mt-2 flex items-center gap-1.5 text-xs text-slate-600"><CalendarDays size={14} aria-hidden="true" />Moved in {assignment.move_in_date}</p></div></div><div className="border-t border-brand-100 pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0"><p className="text-xs font-semibold uppercase tracking-wide text-brand-800">Agreed monthly rent</p><p className="mt-1 whitespace-nowrap text-2xl font-bold text-[#0b4350]">{pesos(assignment.agreed_rent)}<span className="text-sm font-normal text-slate-600"> / month</span></p></div></div>{!data.bills.length && <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Your landlord has not issued a bill yet. Your rent agreement does not set a payment due date. Ask your landlord to create your bill.</p>}</FinancePanel>}
+        <FinancePanel icon={Receipt} title="Bills" description="Charges, due dates, and confirmed balances." action={<Filter value={billFilter} onChange={setBillFilter} options={['All', 'Unpaid', 'Due soon', 'Overdue', 'Partial', 'Paid']} />}>
           {!data.bills.filter(row => billFilter === 'All' || row.status === billFilter).length ? <EmptySection icon={Receipt} title={data.bills.length ? 'No matching bills' : 'No bills issued yet'} description={data.bills.length ? 'Try another status filter.' : owner ? 'Use Create a bill above to assign a charge and due date to a tenant.' : 'Your issued bills will appear here when your landlord creates them.'} /> : <div className="grid gap-4 lg:grid-cols-2">{data.bills.filter(row => billFilter === 'All' || row.status === billFilter).map(row => <BillCard key={row.id} row={row} owner={owner} />)}</div>}
-        </SectionCard>
+        </FinancePanel>
       </>}
-      {tab === 'pay' && !owner && <SectionCard title="Make a payment" description="Pay your landlord first, then record the payment for confirmation.">
+      {tab === 'pay' && !owner && <FinancePanel icon={Wallet} title="Make a payment" description="Pay your landlord first, then record the payment for confirmation.">
         {!openBills.length && <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{!data.bills.length ? 'No bill has been issued yet. You can view the payment options below, but you need a bill before recording a payment.' : pendingPayments.length ? 'There is nothing to pay right now. Wait for your landlord to confirm your pending payment.' : 'Your bills are paid. There is nothing to pay right now.'}</p>}
         <form onSubmit={event => { event.preventDefault(); if (selectedBill) submit('/finance/payments', { ...payment, bill_id: selectedBill.id, amount: paymentAmount }, () => setPayment(emptyPayment())); }} className="space-y-5">
           <fieldset disabled={busy || !openBills.length} className="grid gap-4 sm:grid-cols-2">
-            {openBills.length === 1 ? <div className="rounded-xl border border-brand-100 bg-brand-50/70 p-4 sm:col-span-2"><p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Bill to pay</p><p className="mt-1 font-semibold text-slate-900">{openBills[0].title} · Room {openBills[0].room_number}</p><p className="mt-1 text-sm text-slate-600">Due {openBills[0].due_date} · {pesos(openBills[0].available)} remaining</p></div> : openBills.length > 1 && <label className="text-sm font-medium text-slate-700 sm:col-span-2">Bill to pay<select required className={inputClass} value={String(selectedBill?.id || '')} onChange={event => { const bill = openBills.find(item => String(item.id) === event.target.value); setPayment({ ...payment, bill_id: event.target.value, amount: bill?.available ?? '', submission_key: crypto.randomUUID() }); }}>{openBills.map(bill => <option key={bill.id} value={bill.id}>{bill.title} · Room {bill.room_number} · {pesos(bill.available)} remaining</option>)}</select></label>}
+            {openBills.length === 1 ? <div className="rounded-xl border border-brand-100 bg-gradient-to-r from-[#e5f5ee] to-[#f4faf7] p-4 sm:col-span-2"><p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Bill to pay</p><p className="mt-1 font-semibold text-slate-900">{openBills[0].title} · Room {openBills[0].room_number}</p><p className="mt-1 text-sm text-slate-600">Due {openBills[0].due_date} · {pesos(openBills[0].available)} remaining</p></div> : openBills.length > 1 && <label className="text-sm font-medium text-slate-700 sm:col-span-2">Bill to pay<select required className={inputClass} value={String(selectedBill?.id || '')} onChange={event => { const bill = openBills.find(item => String(item.id) === event.target.value); setPayment({ ...payment, bill_id: event.target.value, amount: bill?.available ?? '', submission_key: crypto.randomUUID() }); }}>{openBills.map(bill => <option key={bill.id} value={bill.id}>{bill.title} · Room {bill.room_number} · {pesos(bill.available)} remaining</option>)}</select></label>}
             {openBills.length > 0 && <div className="sm:col-span-2"><Field label="Amount paid (PHP)" required type="number" min="0.01" step="0.01" max={selectedBill?.available || '99999999.99'} value={paymentAmount} onChange={event => setPayment({ ...payment, amount: event.target.value })} /><p className="mt-1 text-xs text-slate-500">You can enter a smaller amount if you made a partial payment.</p></div>}
           </fieldset>
           <TenantPaymentMethods selected={payment.method} onSelect={method => setPayment(current => ({ ...current, method, reference: '' }))} busy={busy} />
@@ -157,15 +158,15 @@ export default function FinancePage() {
             <button disabled={!openBills.length || busy} className={`${buttonClass} min-h-11 w-full sm:w-auto`}>{busy ? 'Sending…' : 'Send payment for confirmation'}</button>
           </fieldset>
         </form>
-      </SectionCard>}
-      {tab === 'records' && <SectionCard title="Payment records" description="Submitted payments and their current status." action={<Filter value={paymentFilter} onChange={setPaymentFilter} options={['All', 'Pending', 'Paid', 'Rejected']} />}>
+      </FinancePanel>}
+      {tab === 'records' && <FinancePanel icon={CreditCard} title="Payment records" description="Submitted payments and their current status." action={<Filter value={paymentFilter} onChange={setPaymentFilter} options={['All', 'Pending', 'Paid', 'Rejected']} />}>
         {!data.payments.filter(row => paymentFilter === 'All' || row.status === paymentFilter).length ? <EmptySection icon={CreditCard} title={data.payments.length ? 'No matching payments' : 'No payments submitted yet'} description={data.payments.length ? 'Try another status filter.' : 'Submitted payments will appear here with their confirmation status.'} /> : <div className="grid gap-4 lg:grid-cols-2">{data.payments.filter(row => paymentFilter === 'All' || row.status === paymentFilter).map(row => <PaymentCard key={row.id} row={row} owner={owner} onReceipt={!owner && row.status === 'Paid' ? () => setReceipt(row) : undefined} />)}</div>}
-      </SectionCard>}
+      </FinancePanel>}
       {tab === 'verify' && owner && <>
-        <SectionCard title="Payment verification" description="Confirm a submission only after checking that you received the money.">
+        <FinancePanel icon={CheckCircle2} title="Payment verification" description="Confirm a submission only after checking that you received the money.">
           {!pendingPayments.length ? <EmptySection icon={CheckCircle2} title="Nothing to review" description="New tenant payment submissions will appear here." /> : <div className="grid gap-4 lg:grid-cols-2">{pendingPayments.map(row => <PaymentCard key={row.id} row={row} owner onReview={() => setReview({ id: row.id, status: 'Paid', review_note: '' })} busy={busy} />)}</div>}
-        </SectionCard>
-        {review && <SectionCard title={`Review payment #${review.id}`} description="Confirm only after checking that you received the money."><form onSubmit={event => { event.preventDefault(); submit(`/finance/payments/${review.id}/review`, review, () => setReview(null)); }}><fieldset disabled={busy} className="space-y-4"><label className="block text-sm font-medium">Decision<select className={inputClass} value={review.status} onChange={event => setReview({ ...review, status: event.target.value })}><option value="Paid">Confirm received</option><option value="Rejected">Reject submission</option></select></label><Field label="Review note (required for rejection)" maxLength={500} required={review.status === 'Rejected'} value={review.review_note} onChange={event => setReview({ ...review, review_note: event.target.value })} /><div className="flex gap-3"><button className={buttonClass}>{busy ? 'Saving…' : 'Save decision'}</button><button type="button" className={secondaryClass} onClick={() => setReview(null)}>Cancel</button></div></fieldset></form></SectionCard>}
+        </FinancePanel>
+        {review && <FinancePanel icon={CheckCircle2} title={`Review payment #${review.id}`} description="Confirm only after checking that you received the money."><form onSubmit={event => { event.preventDefault(); submit(`/finance/payments/${review.id}/review`, review, () => setReview(null)); }}><fieldset disabled={busy} className="space-y-4"><label className="block text-sm font-medium">Decision<select className={inputClass} value={review.status} onChange={event => setReview({ ...review, status: event.target.value })}><option value="Paid">Confirm received</option><option value="Rejected">Reject submission</option></select></label><Field label="Review note (required for rejection)" maxLength={500} required={review.status === 'Rejected'} value={review.review_note} onChange={event => setReview({ ...review, review_note: event.target.value })} /><div className="flex gap-3"><button className={buttonClass}>{busy ? 'Saving…' : 'Save decision'}</button><button type="button" className={secondaryClass} onClick={() => setReview(null)}>Cancel</button></div></fieldset></form></FinancePanel>}
       </>}
       {tab === 'methods' && owner && <PaymentMethodCards owner />}
     </>}
@@ -173,17 +174,33 @@ export default function FinancePage() {
   </div>;
 }
 
+function FinancePanel({ icon: Icon, title, description, action, children }) {
+  return <section className="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-[0_10px_28px_rgba(11,37,69,0.06)]">
+    <div className="h-1 bg-gradient-to-r from-brand-500 via-brand-700 to-[#0b2545]" />
+    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 bg-gradient-to-r from-white to-[#f3faf8] px-5 py-4 sm:px-6">
+      <div className="flex min-w-0 items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-800"><Icon size={20} aria-hidden="true" /></span><div><h2 className="text-lg font-bold text-[#0b2545]">{title}</h2>{description && <p className="mt-0.5 text-sm text-slate-600">{description}</p>}</div></div>
+      {action}
+    </div>
+    <div className="p-5 sm:p-6">{children}</div>
+  </section>;
+}
+
 function FinanceMetric({ label, value, hint, icon: Icon, tone }) {
-  const styles = { navy: 'bg-[#102b45] text-white', teal: 'bg-[#0d766d] text-white', mint: 'bg-[#e4f5ef] text-[#174a50]', sky: 'bg-[#eaf3f9] text-[#234a61]' };
-  return <div className={`min-h-36 rounded-2xl p-5 shadow-sm ${styles[tone]}`}><div className="flex items-start justify-between gap-3"><p className="text-sm font-semibold">{label}</p><Icon size={20} aria-hidden="true" /></div><p className="mt-5 break-words text-2xl font-bold">{value}</p><p className="mt-1 text-xs opacity-80">{hint}</p></div>;
+  const styles = {
+    navy: 'border-[#153853] bg-gradient-to-br from-[#102b45] to-[#183d57] text-white',
+    teal: 'border-[#0b766b] bg-gradient-to-br from-[#0d766d] to-[#0b625e] text-white',
+    mint: 'border-[#c5e8df] bg-gradient-to-br from-[#d9f3ea] to-[#f0faf6] text-[#174a50]',
+    sky: 'border-[#d1e4ed] bg-gradient-to-br from-[#e2f1f6] to-[#f3f9fb] text-[#234a61]',
+  };
+  return <div className={`flex min-h-44 flex-col rounded-2xl border p-5 shadow-[0_10px_24px_rgba(11,37,69,0.08)] ${styles[tone]}`}><div className="flex items-start justify-between gap-3"><p className="text-sm font-semibold leading-5">{label}</p><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/20 shadow-sm"><Icon size={20} aria-hidden="true" /></span></div><p className="mt-5 break-words text-[clamp(1.45rem,2.4vw,1.9rem)] font-bold tracking-tight leading-tight">{value}</p><p className="mt-auto border-t border-current/15 pt-3 text-xs opacity-85">{hint}</p></div>;
 }
 
 function Filter({ value, onChange, options }) {
-  return <label className="text-sm text-slate-600">Status<select className={inputClass} value={value} onChange={event => onChange(event.target.value)}>{options.map(option => <option key={option}>{option}</option>)}</select></label>;
+  return <label className="text-xs font-semibold uppercase tracking-wide text-slate-600">Filter by status<select className={`${inputClass} min-w-40 bg-white text-sm font-medium normal-case tracking-normal`} value={value} onChange={event => onChange(event.target.value)}>{options.map(option => <option key={option}>{option}</option>)}</select></label>;
 }
 
 function PaymentMethodCards({ owner = false, selected, onSelect, busy = false }) {
-  return <SectionCard title="Payment methods" description={owner ? 'Tenants can record payments using these methods. Review each submission after receiving the money.' : 'Choose how you will pay your landlord. You can choose a method before a bill is issued.'}><div className="grid gap-4 sm:grid-cols-3">{methods.map(({ name, icon: Icon, description, card, iconStyle }) => {
+  return <FinancePanel icon={Landmark} title="Payment methods" description={owner ? 'Tenants can record payments using these methods. Review each submission after receiving the money.' : 'Choose how you will pay your landlord. You can choose a method before a bill is issued.'}><div className="grid gap-4 sm:grid-cols-3">{methods.map(({ name, icon: Icon, description, card, iconStyle }) => {
     const active = !owner && selected === name;
     const Tag = owner ? 'div' : 'button';
     return <Tag
@@ -198,7 +215,7 @@ function PaymentMethodCards({ owner = false, selected, onSelect, busy = false })
       <span className="mt-4 block text-lg font-bold">{name}</span>
       <span className="mt-1 block text-sm leading-5 opacity-85">{description}</span>
     </Tag>;
-  })}</div></SectionCard>;
+  })}</div></FinancePanel>;
 }
 
 function TenantPaymentMethods({ selected, onSelect, busy }) {
@@ -206,9 +223,29 @@ function TenantPaymentMethods({ selected, onSelect, busy }) {
 }
 
 function BillCard({ row, owner }) {
-  return <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex flex-wrap items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-3">{row.tenant_photo ? <img src={row.tenant_photo} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-brand-100" /> : <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-100 font-bold text-brand-800">{row.full_name?.trim().charAt(0).toUpperCase() || 'T'}</span>}<div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Bill #{row.id}</p><h3 className="mt-1 break-words font-bold text-slate-900">{row.title}</h3><p className="mt-1 break-words text-sm text-slate-500">{owner ? `${row.full_name} · ` : ''}Room {row.room_number} · {row.billing_period}</p></div></div><StatusBadge status={row.status} /></div><p className="mt-4 text-2xl font-bold text-[#0b2545]">{pesos(row.amount)}</p><dl className="mt-4 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-slate-500">Remaining</dt><dd className="font-semibold text-slate-900">{pesos(row.balance)}</dd></div><div><dt className="text-slate-500">Due date</dt><dd className="font-medium">{row.due_date}</dd></div><div><dt className="text-slate-500">Confirmed</dt><dd>{pesos(row.paid)}</dd></div><div><dt className="text-slate-500">Pending</dt><dd>{pesos(row.pending)}</dd></div></dl><progress className="mt-4 h-2 w-full accent-teal-600" aria-label={`Bill ${row.id} paid amount`} value={Number(row.paid)} max={Number(row.amount)} /></article>;
+  const accent = row.status === 'Paid' ? 'bg-brand-600' : row.status === 'Overdue' ? 'bg-red-500' : row.status === 'Due soon' ? 'bg-amber-400' : 'bg-[#4a829e]';
+  return <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_22px_rgba(11,37,69,0.06)] transition-shadow hover:shadow-[0_12px_28px_rgba(11,37,69,0.10)]">
+    <div className={`h-1 ${accent}`} />
+    <div className="p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-3">{row.tenant_photo ? <img src={row.tenant_photo} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover ring-2 ring-brand-100" /> : <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-100 font-bold text-brand-800">{row.full_name?.trim().charAt(0).toUpperCase() || 'T'}</span>}<div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Bill #{row.id} · {row.billing_period}</p><h3 className="mt-1 break-words text-lg font-bold text-[#0b2545]">{row.title}</h3><p className="mt-1 break-words text-sm text-slate-600">{owner ? `${row.full_name} · ` : ''}Room {row.room_number}</p></div></div><StatusBadge status={row.status} /></div>
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-slate-100 pt-4"><div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Bill amount</p><p className="mt-1 text-2xl font-bold tracking-tight text-[#0b2545]">{pesos(row.amount)}</p></div><div className="text-left sm:text-right"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Remaining</p><p className="mt-1 text-lg font-bold text-brand-800">{pesos(row.balance)}</p></div></div>
+      <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-[#f5faf9] p-4 text-sm"><div><dt className="text-slate-500">Due date</dt><dd className="mt-1 font-semibold text-slate-800">{row.due_date}</dd></div><div><dt className="text-slate-500">Confirmed</dt><dd className="mt-1 font-semibold text-slate-800">{pesos(row.paid)}</dd></div><div><dt className="text-slate-500">Pending</dt><dd className="mt-1 font-semibold text-slate-800">{pesos(row.pending)}</dd></div></dl>
+      <progress className="mt-4 h-2 w-full accent-teal-600" aria-label={`Bill ${row.id} paid amount`} value={Number(row.paid)} max={Number(row.amount)} />
+    </div>
+  </article>;
 }
 
 function PaymentCard({ row, owner, onReview, onReceipt, busy }) {
-  return <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Payment #{row.id}</p><h3 className="mt-1 font-bold text-slate-900">{row.title}</h3><p className="mt-1 text-sm text-slate-500">{owner ? `${row.full_name} · ` : ''}Room {row.room_number} · {row.billing_period}</p></div><StatusBadge status={row.status} /></div><p className="mt-4 text-2xl font-bold text-[#0b2545]">{pesos(row.amount)}</p><p className="mt-2 text-sm text-slate-600">{row.method} · {new Date(row.created_at).toLocaleString('en-PH')}</p><p className="mt-2 break-all text-sm text-slate-500">Reference: {row.reference || 'Not provided'}</p>{Boolean(row.bill_overdue) && <p className="mt-2 text-sm font-medium text-red-700">Related bill is overdue · {row.due_date}</p>}{row.review_note && <p className="mt-3 break-words rounded-xl bg-slate-50 p-3 text-sm">Review note: {row.review_note}</p>}{onReview && <button type="button" className={`${buttonClass} mt-4`} disabled={busy} onClick={onReview}>Review payment #{row.id}</button>}{onReceipt && <button type="button" className={`${secondaryClass} mt-4 inline-flex items-center gap-2`} onClick={onReceipt}><Receipt size={16} aria-hidden="true" />View / print receipt</button>}</article>;
+  const accent = row.status === 'Paid' ? 'bg-brand-600' : row.status === 'Rejected' ? 'bg-red-500' : 'bg-amber-400';
+  const MethodIcon = row.method === 'GCash' ? Smartphone : row.method === 'Bank Transfer' ? Landmark : Banknote;
+  return <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_22px_rgba(11,37,69,0.06)] transition-shadow hover:shadow-[0_12px_28px_rgba(11,37,69,0.10)]">
+    <div className={`h-1 ${accent}`} />
+    <div className="p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Payment #{row.id} · {row.billing_period}</p><h3 className="mt-1 break-words text-lg font-bold text-[#0b2545]">{row.title}</h3><p className="mt-1 text-sm text-slate-600">{owner ? `${row.full_name} · ` : ''}Room {row.room_number}</p></div><StatusBadge status={row.status} /></div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4"><div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Amount submitted</p><p className="mt-1 text-2xl font-bold tracking-tight text-[#0b2545]">{pesos(row.amount)}</p></div><span className="inline-flex items-center gap-2 rounded-xl bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-800"><MethodIcon size={17} aria-hidden="true" />{row.method}</span></div>
+      <dl className="mt-4 grid gap-3 rounded-xl bg-[#f5faf9] p-4 text-sm sm:grid-cols-2"><div><dt className="text-slate-500">Submitted</dt><dd className="mt-1 font-medium text-slate-800">{new Date(row.created_at).toLocaleString('en-PH')}</dd></div><div><dt className="text-slate-500">Reference</dt><dd className="mt-1 break-all font-medium text-slate-800">{row.reference || 'Not provided'}</dd></div></dl>
+      {Boolean(row.bill_overdue) && <p className="mt-3 text-sm font-medium text-red-700">Related bill is overdue · {row.due_date}</p>}{row.review_note && <p className="mt-3 break-words rounded-xl bg-slate-50 p-3 text-sm">Review note: {row.review_note}</p>}
+      {(onReview || onReceipt) && <div className="mt-4 border-t border-slate-100 pt-4">{onReview && <button type="button" className={`${buttonClass} inline-flex min-h-11 items-center gap-2 px-4`} disabled={busy} onClick={onReview}><CheckCircle2 size={17} aria-hidden="true" />Review payment #{row.id}</button>}{onReceipt && <button type="button" className={`${secondaryClass} inline-flex min-h-11 items-center gap-2 px-4`} onClick={onReceipt}><Receipt size={16} aria-hidden="true" />View / print receipt</button>}</div>}
+    </div>
+  </article>;
 }
