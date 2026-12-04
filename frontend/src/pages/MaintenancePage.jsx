@@ -86,7 +86,7 @@ export default function MaintenancePage() {
 
   const visible = requests.filter(request => filter === 'All' || request.status === filter);
   return <div className="space-y-6">
-    <PageBanner eyebrow="Services" title="Maintenance" description={landlord ? 'Review repair requests from tenants and update their progress.' : 'Report room issues and follow the progress of your requests.'} action={<button type="button" className="inline-flex items-center gap-2 rounded-xl border border-white/45 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-50" disabled={loading || busy || busyId !== null} onClick={() => { setError(''); setLoading(true); setAttempt(n => n + 1); }}><RefreshCw size={16} aria-hidden="true" />Refresh</button>} />
+    <PageBanner eyebrow="Services" title="Maintenance" description={landlord ? 'Review repair requests from tenants and update their progress.' : 'Report room issues and follow the progress of your requests.'} action={<button type="button" className="bb-refresh-button" disabled={loading || busy || busyId !== null} onClick={() => { setError(''); setLoading(true); setAttempt(n => n + 1); }}><RefreshCw size={16} aria-hidden="true" />Refresh</button>} />
     <Notice error={error} message={message} />
     <section aria-label="Maintenance request status" className="grid gap-4 sm:grid-cols-3">{[{ label: 'Pending', icon: ClipboardList, note: 'Waiting for review' }, { label: 'In Progress', icon: Clock3, note: 'Work being handled' }, { label: 'Completed', icon: CircleCheck, note: 'Finished requests' }].map(({ label, icon: Icon, note }, index) => {
       const count = requests.filter(request => request.status === label).length;
