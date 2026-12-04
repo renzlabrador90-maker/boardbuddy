@@ -167,6 +167,11 @@ router.get('/tenancy',requireRole('tenant'),async (req,res) => {
   if (assignment) delete assignment.room_id;
   res.json({assignment,roommates,invitations});
 });
+router.post('/tenancy/move-out',requireRole('tenant'),async (req,res) => {
+  const [result] = await pool.execute('UPDATE room_assignments SET move_out_date=CURRENT_DATE() WHERE tenant_id=? AND move_out_date IS NULL AND move_in_date<=CURRENT_DATE()',[req.user.id]);
+  if (!result.affectedRows) fail('You do not have an active room to move out of today.',409);
+  res.json({message:'Move-out recorded. Your room assignment has ended.'});
+});
 router.post('/invitations/:id/respond',requireRole('tenant'),async (req,res) => {
   const action=req.body.action;
   if (!['accepted','declined'].includes(action)) fail('Choose accept or decline.');

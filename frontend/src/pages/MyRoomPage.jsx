@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, CalendarDays, DoorOpen, Expand, MapPin, Phone, Users, Wallet, X } from 'lucide-react';
+import { Building2, CalendarDays, DoorOpen, Expand, LogOut, MapPin, Phone, Users, Wallet, X } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/useAuth';
 import { PageBanner, SectionCard, EmptySection } from '../components/AppUI';
@@ -14,8 +14,11 @@ export default function MyRoomPage() {
   const [roommates, setRoommates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [movingOut, setMovingOut] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const photoDialogRef = useRef(null);
+  const moveOutDialogRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -26,11 +29,28 @@ export default function MyRoomPage() {
     return () => { active = false; };
   }, [attempt]);
 
+  async function moveOut() {
+    setMovingOut(true);
+    setError('');
+    try {
+      const { data } = await api.post('/tenancy/move-out');
+      moveOutDialogRef.current?.close();
+      setRoom(null);
+      setRoommates([]);
+      setMessage(data.message);
+    } catch (e) {
+      setError(errorMessage(e));
+      moveOutDialogRef.current?.close();
+    } finally {
+      setMovingOut(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageBanner eyebrow="My home" title="My room" description="Your assigned room and boarding house details, all in one place." />
-      <Notice error={error} />
-      {loading ? <p role="status" className="text-sm text-slate-500">Loading your room…</p> : error ? (
+      <Notice error={error} message={message} />
+      {loading ? <p role="status" className="text-sm text-slate-500">Loading your room…</p> : error && !room ? (
         <button className={secondaryClass} onClick={() => { setError(''); setLoading(true); setAttempt(a => a + 1); }}>Try again</button>
       ) : !room ? (
         <SectionCard title="Your room assignment">
@@ -69,6 +89,15 @@ export default function MyRoomPage() {
             </RoomPanel>
             <RoomPanel title="Boarding House Rules"><p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">{room.house_rules || 'Your landlord has not added house rules yet.'}</p></RoomPanel>
           </div>
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-brand-100 bg-white p-5 shadow-sm sm:p-6">
+            <div><h2 className="font-bold text-[#0b2545]">Moving out?</h2><p className="mt-1 max-w-2xl text-sm text-slate-600">Record your move-out when you leave. Your room assignment will end today, and the space will become available.</p></div>
+            <button type="button" className={`${secondaryClass} inline-flex min-h-11 items-center gap-2`} onClick={() => moveOutDialogRef.current?.showModal()}><LogOut size={18} aria-hidden="true" />Move out</button>
+          </section>
+          <dialog ref={moveOutDialogRef} aria-labelledby="move-out-title" className="m-auto w-[min(92vw,460px)] max-w-none rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl backdrop:bg-[#0b2545]/70" onCancel={event => { if (movingOut) event.preventDefault(); }}>
+            <h2 id="move-out-title" className="text-xl font-bold text-[#0b2545]">Confirm move-out</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-700">This will end your assignment to Room {room.room_number} today. You can apply for another room afterward. Your bills and payment records will stay saved.</p>
+            <div className="mt-6 flex flex-wrap justify-end gap-3"><button type="button" disabled={movingOut} className={secondaryClass} onClick={() => moveOutDialogRef.current?.close()}>Cancel</button><button type="button" disabled={movingOut} className={`${buttonClass} inline-flex items-center gap-2`} onClick={moveOut}><LogOut size={17} aria-hidden="true" />{movingOut ? 'Recording…' : 'Confirm move-out'}</button></div>
+          </dialog>
         </>
       )}
     </div>
