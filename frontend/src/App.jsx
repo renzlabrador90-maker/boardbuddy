@@ -7,7 +7,7 @@ import Navbar from "./components/Navbar";
 
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
-import { ForgotPasswordPage, ResetPasswordPage } from "./pages/PasswordRecoveryPage";
+import { ForgotPasswordPage } from "./pages/PasswordRecoveryPage";
 import DashboardPage from "./pages/DashboardPage";
 import RoomsPage from "./pages/RoomsPage";
 import MyRoomPage from "./pages/MyRoomPage";
@@ -49,7 +49,7 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/reset-password" element={<Navigate to="/forgot-password" replace />} />
 
           <Route
             element={

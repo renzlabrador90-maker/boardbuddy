@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound } from 'lucide-react';
 import api from '../services/api';
@@ -56,7 +56,7 @@ export function ForgotPasswordPage() {
     }
   }
 
-  return <RecoveryShell title="Forgot password?" description="Reset your password with your saved recovery code.">
+  return <RecoveryShell title="Reset with recovery code" description="Use the code you saved when you created your account or from your profile.">
     {done ? <div role="status" className="rounded-2xl border border-teal-200 bg-teal-50 p-5 text-center"><CheckCircle2 size={38} className="mx-auto text-brand-700" aria-hidden="true" /><p className="mt-3 font-semibold text-[#0b2545]">Your password was updated.</p><p className="mt-1 text-sm text-slate-600">Log in with your new password, then create a new recovery code in your profile. The code you just used no longer works.</p><Link to="/login" className={`${actionClass} mt-5`}>Go to login<ArrowRight size={17} aria-hidden="true" /></Link></div> : <>
       <div className="flex gap-3 rounded-xl border border-teal-100 bg-teal-50 p-4 text-sm leading-6 text-slate-700"><KeyRound size={20} className="mt-0.5 shrink-0 text-brand-700" aria-hidden="true" /><p>Enter the code shown when you registered or created a new code in your profile. Each code works only once.</p></div>
       {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -66,38 +66,5 @@ export function ForgotPasswordPage() {
         <button type="submit" disabled={busy} className={actionClass}>{busy ? 'Please wait…' : 'Reset password'}<ArrowRight size={17} aria-hidden="true" /></button>
       </form>
     </>}
-  </RecoveryShell>;
-}
-
-export function ResetPasswordPage() {
-  const [token] = useState(() => new URLSearchParams(window.location.search).get('token') || '');
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [done, setDone] = useState(false);
-
-  useEffect(() => { if (token) window.history.replaceState({}, '', '/reset-password'); }, [token]);
-
-  async function submit(event) {
-    event.preventDefault();
-    setError('');
-    if (password !== confirm) return setError('Passwords do not match.');
-    setBusy(true);
-    try {
-      await api.post('/auth/reset-password', { token, password });
-      setDone(true);
-      setPassword('');
-      setConfirm('');
-    } catch (requestError) {
-      setError(errorMessage(requestError));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return <RecoveryShell title="Set a new password" description="Choose a new password for your BoardBuddy account.">
-    {done ? <div role="status" className="rounded-2xl border border-teal-200 bg-teal-50 p-5 text-center"><CheckCircle2 size={38} className="mx-auto text-brand-700" aria-hidden="true" /><p className="mt-3 font-semibold text-[#0b2545]">Your password was updated.</p><Link to="/login" className={`${actionClass} mt-5`}>Go to login<ArrowRight size={17} aria-hidden="true" /></Link></div> : !token ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">This reset link is missing or invalid. Request a new link from the Forgot password page.</p> : <form onSubmit={submit} className="space-y-4">{error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}<PasswordField id="reset-new-password" label="New password" value={password} onChange={event => setPassword(event.target.value)} /><PasswordField id="reset-confirm-password" label="Confirm new password" value={confirm} onChange={event => setConfirm(event.target.value)} /><button type="submit" disabled={busy} className={actionClass}>{busy ? 'Saving…' : 'Save new password'}<ArrowRight size={17} aria-hidden="true" /></button></form>}
-    <Link to="/forgot-password" className="mt-4 inline-block text-sm font-semibold text-brand-700 hover:underline">Request another reset</Link>
   </RecoveryShell>;
 }
