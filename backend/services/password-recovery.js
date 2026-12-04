@@ -22,10 +22,7 @@ function makeResetToken() {
 }
 
 function emailConfigured() {
-  return Boolean(
-    (process.env.MAILJET_API_KEY && process.env.MAILJET_SECRET_KEY && process.env.MAILJET_SENDER_EMAIL) ||
-    (process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL)
-  );
+  return Boolean(process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL);
 }
 
 async function sendResetEmail(email, token) {
@@ -33,30 +30,6 @@ async function sendResetEmail(email, token) {
   url.searchParams.set('token', token);
   const resetUrl = url.toString();
   const htmlContent = `<p>Use this link to reset your BoardBuddy password:</p><p><a href="${resetUrl.replaceAll('&', '&amp;')}">Reset password</a></p><p>This link expires in 30 minutes. If you did not request it, you can ignore this email.</p>`;
-
-  if (process.env.MAILJET_API_KEY && process.env.MAILJET_SECRET_KEY && process.env.MAILJET_SENDER_EMAIL) {
-    const response = await fetch('https://api.mailjet.com/v3.1/send', {
-      method: 'POST',
-      headers: {
-        authorization: `Basic ${Buffer.from(`${process.env.MAILJET_API_KEY}:${process.env.MAILJET_SECRET_KEY}`).toString('base64')}`,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        Messages: [{
-          From: { Email: process.env.MAILJET_SENDER_EMAIL, Name: process.env.MAILJET_SENDER_NAME || 'BoardBuddy' },
-          To: [{ Email: email }],
-          Subject: 'Reset your BoardBuddy password',
-          TextPart: `Use this link to reset your BoardBuddy password: ${resetUrl}\n\nThis link expires in 30 minutes. If you did not request it, you can ignore this email.`,
-          HTMLPart: htmlContent,
-        }],
-      }),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!response.ok) throw new Error('Password reset email could not be sent.');
-    const result = await response.json();
-    if (result.Messages?.[0]?.Status !== 'success') throw new Error('Password reset email could not be sent.');
-    return;
-  }
 
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',

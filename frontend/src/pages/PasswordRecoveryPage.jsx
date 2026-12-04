@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, Mail } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound } from 'lucide-react';
 import api from '../services/api';
 import { errorMessage } from '../services/records';
 import boardingHousePhoto from '../assets/boarding-house-login.jpg';
@@ -30,33 +30,25 @@ function PasswordField({ id, label, value, onChange }) {
 }
 
 export function ForgotPasswordPage() {
-  const [method, setMethod] = useState('email');
   const [identifier, setIdentifier] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
   const [done, setDone] = useState(false);
 
   async function submit(event) {
     event.preventDefault();
     setError('');
-    setMessage('');
-    if (method === 'code' && password !== confirm) return setError('Passwords do not match.');
+    if (password !== confirm) return setError('Passwords do not match.');
     setBusy(true);
     try {
-      if (method === 'email') {
-        const { data } = await api.post('/auth/forgot-password', { identifier });
-        setMessage(data.message);
-      } else {
-        await api.post('/auth/reset-with-code', { identifier, recoveryCode: code, password });
-        setDone(true);
-        setPassword('');
-        setConfirm('');
-        setCode('');
-      }
+      await api.post('/auth/reset-with-code', { identifier, recoveryCode: code, password });
+      setDone(true);
+      setPassword('');
+      setConfirm('');
+      setCode('');
     } catch (requestError) {
       setError(errorMessage(requestError));
     } finally {
@@ -64,19 +56,14 @@ export function ForgotPasswordPage() {
     }
   }
 
-  return <RecoveryShell title="Forgot password?" description="Choose how you want to reset your BoardBuddy password.">
-    {done ? <div role="status" className="rounded-2xl border border-teal-200 bg-teal-50 p-5 text-center"><CheckCircle2 size={38} className="mx-auto text-brand-700" aria-hidden="true" /><p className="mt-3 font-semibold text-[#0b2545]">Your password was updated.</p><p className="mt-1 text-sm text-slate-600">Log in with your new password. Your recovery code has been used.</p><Link to="/login" className={`${actionClass} mt-5`}>Go to login<ArrowRight size={17} aria-hidden="true" /></Link></div> : <>
-      <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1" aria-label="Password reset method">
-        <button type="button" aria-pressed={method === 'email'} onClick={() => { setMethod('email'); setError(''); setMessage(''); }} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-semibold ${method === 'email' ? 'bg-white text-brand-800 shadow-sm' : 'text-slate-600'}`}><Mail size={17} aria-hidden="true" />Email link</button>
-        <button type="button" aria-pressed={method === 'code'} onClick={() => { setMethod('code'); setError(''); setMessage(''); }} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-semibold ${method === 'code' ? 'bg-white text-brand-800 shadow-sm' : 'text-slate-600'}`}><KeyRound size={17} aria-hidden="true" />Recovery code</button>
-      </div>
-      <p className="mt-4 text-sm leading-6 text-slate-600">{method === 'email' ? 'Use this if your account has an email address. We will send a link that lasts 30 minutes.' : 'Use the code you saved when you created your account or from your profile.'}</p>
+  return <RecoveryShell title="Forgot password?" description="Reset your password with your saved recovery code.">
+    {done ? <div role="status" className="rounded-2xl border border-teal-200 bg-teal-50 p-5 text-center"><CheckCircle2 size={38} className="mx-auto text-brand-700" aria-hidden="true" /><p className="mt-3 font-semibold text-[#0b2545]">Your password was updated.</p><p className="mt-1 text-sm text-slate-600">Log in with your new password, then create a new recovery code in your profile. The code you just used no longer works.</p><Link to="/login" className={`${actionClass} mt-5`}>Go to login<ArrowRight size={17} aria-hidden="true" /></Link></div> : <>
+      <div className="flex gap-3 rounded-xl border border-teal-100 bg-teal-50 p-4 text-sm leading-6 text-slate-700"><KeyRound size={20} className="mt-0.5 shrink-0 text-brand-700" aria-hidden="true" /><p>Enter the code shown when you registered or created a new code in your profile. Each code works only once.</p></div>
       {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {message && <p role="status" className="mt-4 rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">{message}</p>}
       <form onSubmit={submit} className="mt-5 space-y-4">
         <div><label htmlFor="recovery-identifier" className="mb-2 block text-sm font-semibold text-slate-700">Username or email</label><input id="recovery-identifier" autoComplete="username" required maxLength={255} value={identifier} onChange={event => setIdentifier(event.target.value)} className={inputClass} /></div>
-        {method === 'code' && <><div><label htmlFor="recovery-code" className="mb-2 block text-sm font-semibold text-slate-700">Recovery code</label><input id="recovery-code" autoComplete="off" required value={code} onChange={event => setCode(event.target.value)} className={inputClass} placeholder="Your saved code" /></div><PasswordField id="recovery-new-password" label="New password" value={password} onChange={event => setPassword(event.target.value)} /><PasswordField id="recovery-confirm-password" label="Confirm new password" value={confirm} onChange={event => setConfirm(event.target.value)} /></>}
-        <button type="submit" disabled={busy} className={actionClass}>{busy ? 'Please wait…' : method === 'email' ? 'Send reset link' : 'Reset password'}<ArrowRight size={17} aria-hidden="true" /></button>
+        <div><label htmlFor="recovery-code" className="mb-2 block text-sm font-semibold text-slate-700">Recovery code</label><input id="recovery-code" autoComplete="off" required value={code} onChange={event => setCode(event.target.value)} className={inputClass} placeholder="Your saved code" /></div><PasswordField id="recovery-new-password" label="New password" value={password} onChange={event => setPassword(event.target.value)} /><PasswordField id="recovery-confirm-password" label="Confirm new password" value={confirm} onChange={event => setConfirm(event.target.value)} />
+        <button type="submit" disabled={busy} className={actionClass}>{busy ? 'Please wait…' : 'Reset password'}<ArrowRight size={17} aria-hidden="true" /></button>
       </form>
     </>}
   </RecoveryShell>;
