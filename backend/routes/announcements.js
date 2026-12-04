@@ -19,6 +19,11 @@ function announcementInput(body) {
   }
   return { title, text, pinned: body.pinned };
 }
+function commentInput(value) {
+  const body = typeof value === 'string' ? value.trim() : '';
+  if (!body || body.length > 1000) fail('Write a comment of up to 1,000 characters.');
+  return body;
+}
 
 router.get('/', async (req, res) => {
   const [announcements] = req.user.role === 'landlord'
@@ -42,10 +47,10 @@ router.get('/:id/comments', async (req, res) => {
         WHERE x.tenant_id=? AND x.move_out_date IS NULL AND r.landlord_id=a.landlord_id
       )`, [id, req.user.id]);
   if (!visible.length) fail('Announcement not found.', 404);
-  const [comments] = await pool.execute(`SELECT c.id,c.body,c.created_at,u.full_name AS author,p.photo
+  const [comments] = await pool.execute(`SELECT c.id,c.body,c.created_at,c.tenant_id=? AS is_mine,u.full_name AS author,p.photo
     FROM announcement_comments c JOIN users u ON u.id=c.tenant_id
     LEFT JOIN user_profiles p ON p.user_id=c.tenant_id
-    WHERE c.announcement_id=? ORDER BY c.created_at ASC,c.id ASC`, [id]);
+    WHERE c.announcement_id=? ORDER BY c.created_at ASC,c.id ASC`, [req.user.id, id]);
   res.json({ comments });
 });
 
@@ -57,8 +62,7 @@ router.post('/', landlord, async (req, res) => {
 
 router.post('/:id/comments', tenant, async (req, res) => {
   const id = validId(req.params.id);
-  const body = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
-  if (!body || body.length > 1000) fail('Write a comment of up to 1,000 characters.');
+  const body = commentInput(req.body?.body);
   const [result] = await pool.execute(`INSERT INTO announcement_comments(announcement_id,tenant_id,body)
     SELECT a.id,?,? FROM announcements a WHERE a.id=? AND EXISTS (
       SELECT 1 FROM room_assignments x JOIN rooms r ON r.id=x.room_id
@@ -68,12 +72,27 @@ router.post('/:id/comments', tenant, async (req, res) => {
   res.status(201).json({ id: result.insertId, message: 'Comment posted.' });
 });
 
-router.delete('/:id/comments/:commentId', landlord, async (req, res) => {
+router.patch('/:id/comments/:commentId', tenant, async (req, res) => {
   const id = validId(req.params.id);
   const commentId = validId(req.params.commentId);
-  const [result] = await pool.execute(`DELETE c FROM announcement_comments c
-    JOIN announcements a ON a.id=c.announcement_id
-    WHERE c.id=? AND a.id=? AND a.landlord_id=?`, [commentId, id, req.user.id]);
+  const body = commentInput(req.body?.body);
+  const [result] = await pool.execute(
+    'UPDATE announcement_comments SET body=? WHERE id=? AND announcement_id=? AND tenant_id=?',
+    [body, commentId, id, req.user.id]
+  );
+  if (!result.affectedRows) fail('Comment not found.', 404);
+  res.json({ message: 'Comment updated.' });
+});
+
+router.delete('/:id/comments/:commentId', async (req, res) => {
+  const id = validId(req.params.id);
+  const commentId = validId(req.params.commentId);
+  if (!['landlord', 'tenant'].includes(req.user.role)) fail('Not allowed to delete comments.', 403);
+  const [result] = req.user.role === 'landlord'
+    ? await pool.execute(`DELETE c FROM announcement_comments c
+      JOIN announcements a ON a.id=c.announcement_id
+      WHERE c.id=? AND a.id=? AND a.landlord_id=?`, [commentId, id, req.user.id])
+    : await pool.execute('DELETE FROM announcement_comments WHERE id=? AND announcement_id=? AND tenant_id=?', [commentId, id, req.user.id]);
   if (!result.affectedRows) fail('Comment not found.', 404);
   res.json({ message: 'Comment deleted.' });
 });

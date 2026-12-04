@@ -31,6 +31,8 @@ app.use((error, _req, res, _next) => {
   res.status(500).json({ message: "Something went wrong. Please try again." });
 });
 
-app.listen(port, () => {
-  console.log(`BoardBuddy API is running on http://localhost:${port}`);
+const server = app.listen(port, "0.0.0.0", () => {
+  console.log(`BoardBuddy API is running on port ${port}`);
 });
+
+module.exports = server;

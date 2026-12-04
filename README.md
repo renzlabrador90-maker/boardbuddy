@@ -4,12 +4,12 @@ BoardBuddy is my web project for managing a boarding house. I am building it for
 
 ## What works now
 
-- I added real email registration and login for Landlord and Tenant accounts.
+- I added registration and login for landlord and tenant accounts. An account can use a username without an email address.
 - I connected the backend to MySQL and created the first tables for users, rooms, and room assignments.
 - I added a Google sign-in option. The button appears when I set a Google client ID.
 - I updated the frontend layout and login page. The dashboard and feature pages show saved records, with empty states when there are no records yet.
 
-I can now save boarding house details, add and edit rooms, invite tenants, and record move-outs. Tenants accept room invitations from their Profile page. I can also update my name, contact number, and profile photo. Room availability and dashboard room figures use saved records.
+I can save boarding house details, manage rooms, invite tenants by username or email, and record move-outs. Tenants can browse rooms and apply for one. Landlords review applications and can offer a room. Tenants accept room offers from their Profile page. I can also update my name, contact number, and profile photo. Room availability and dashboard figures use saved records.
 
 Bills and payments now save real records. Landlords create bills and review payment submissions. Tenants can record Cash, GCash, or bank transfer payments, including partial payments. BoardBuddy records payments but does not transfer money. Only confirmed payments reduce the bill balance.
 
@@ -34,7 +34,7 @@ The frontend sends API requests to `http://localhost:5000/api`. In `frontend/`, 
 
 1. As a landlord, open **Boarding house** and save the name, address, contact number, photo, and house rules.
 2. Open **Rooms** to add room numbers, capacity, photos, and monthly rent.
-3. Open **Tenants** to invite a tenant using their account email, room, move-in date, and agreed rent. Invitations appear inside BoardBuddy; no email is sent.
+3. Open **Tenants** to invite a tenant using their username or account email, room, move-in date, and agreed rent. Invitations appear inside BoardBuddy; no email is sent.
 4. As a tenant, open **Profile** to accept or decline an invitation and view room details. Accepting reserves a space immediately, including when the move-in date is later.
 5. In **Profile**, choose a JPEG or PNG photo under 2 MB, then click **Save profile**. I can replace or remove it later.
 

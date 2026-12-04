@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
-export const inputClass = 'mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 focus:outline-2 focus:outline-brand-600';
-export const buttonClass = 'rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-50';
-export const secondaryClass = 'rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50';
-export function Field({ label, ...props }) { return <label className="block text-sm font-medium text-slate-700">{label}<input className={inputClass} {...props} /></label>; }
-export function Notice({ error, message }) { return error || message ? <p role={error ? 'alert' : 'status'} className={`mb-5 rounded-xl p-4 text-sm ${error ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-800'}`}>{error || message}</p> : null; }
+export const inputClass = 'mt-2 w-full min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-slate-400 hover:border-brand-300 focus:border-brand-700 focus:ring-2 focus:ring-brand-100 disabled:bg-slate-100 disabled:text-slate-500';
+export const buttonClass = 'inline-flex min-h-10 items-center justify-center rounded-xl bg-brand-700 px-4 py-2.5 text-[15px] font-semibold text-white shadow-sm transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:bg-brand-800 hover:shadow-md active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:translate-y-0 disabled:opacity-50 disabled:shadow-none';
+export const secondaryClass = 'inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-[15px] font-semibold text-[#0b2545] shadow-sm transition-[border-color,background-color,box-shadow] hover:border-brand-300 hover:bg-brand-50 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50';
+export function Field({ label, ...props }) { return <label className="block text-[15px] font-semibold text-slate-700">{label}<input className={inputClass} {...props} /></label>; }
+export function Notice({ error, message }) { return error || message ? <p role={error ? 'alert' : 'status'} className={`mb-5 rounded-xl border p-4 text-sm font-medium ${error ? 'border-red-200 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>{error || message}</p> : null; }
 export function PhotoInput({ value, onChange, onError, label = 'Photo', hint = 'JPEG or PNG, up to 2 MB. Save to apply your changes.', disabled, profileStyle = false, fallbackInitial = '', widePreview = false, primaryButton = false, compact = false }) {
   const inputRef = useRef(null);
   const [fileName, setFileName] = useState('');

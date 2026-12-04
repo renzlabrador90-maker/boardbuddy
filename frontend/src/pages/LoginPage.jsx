@@ -156,14 +156,10 @@ export default function LoginPage() {
           </form>
 
           <div className="mt-7">
-            <div className="mb-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500"><span className="h-px flex-1 bg-slate-200" /><span>Or</span><span className="h-px flex-1 bg-slate-200" /></div>
-            <div className="rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50 to-slate-50 px-4 py-5 shadow-[0_6px_20px_rgba(11,37,69,0.05)] sm:px-5 sm:py-6">
-              <div className="mb-4 text-center">
-                <p className="text-base font-semibold text-[#0b2545]">Sign in with Google</p>
-                <p className="mt-1 text-sm text-slate-600">Choose your Google account to continue.</p>
-              </div>
-              <div className="login-page__google-button">
-                <GoogleButton onCredential={handleGoogle} showDivider={false} showUnavailable />
+            <div className="mb-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500"><span className="h-px flex-1 bg-slate-200" /><span>Or continue with</span><span className="h-px flex-1 bg-slate-200" /></div>
+            <div className="rounded-2xl border border-teal-100 bg-teal-50/70 px-4 py-4 sm:px-5">
+              <div className="login-page__google-button login-page__google-button--login mx-auto w-full max-w-[400px]">
+                <GoogleButton onCredential={handleGoogle} showDivider={false} showUnavailable maxWidth={400} />
               </div>
             </div>
             {pendingGoogleCredential && (

@@ -39,11 +39,11 @@ export default function PropertyPage() {
     }
   }
 
-  return <div className="mx-auto max-w-6xl space-y-6">
-    <header className="rounded-[24px] bg-gradient-to-r from-[#0b2545] via-[#0b4350] to-[#0e766f] p-6 text-white shadow-[0_14px_30px_rgba(11,37,69,0.15)] sm:p-8">
+  return <div className="mx-auto max-w-6xl space-y-6 rounded-[28px] border border-white bg-gradient-to-br from-[#f0faf8] via-[#f6fafc] to-[#f1f4fb] p-4 shadow-sm sm:p-6 lg:p-8">
+    <header className="rounded-[24px] bg-gradient-to-r from-[#0b2545] via-[#0d4551] to-[#087b72] p-6 text-white shadow-[0_14px_30px_rgba(11,37,69,0.15)] sm:p-8 lg:p-9">
       <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-100">Property</p>
-      <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">Boarding House Rules</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-white/85">Keep your boarding house details, photo, and rules clear for your tenants.</p>
+      <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-[2.15rem]">Boarding House Rules</h1>
+      <p className="mt-2 max-w-2xl text-[15px] leading-6 text-white/90">Keep your boarding house details, photo, and rules clear for your tenants.</p>
     </header>
     <Notice error={error} message={message} />
     {loading ? <p role="status" className="text-sm text-slate-600">Loading property details…</p> : <form onSubmit={save}>
@@ -79,9 +79,9 @@ export default function PropertyPage() {
 }
 
 function PropertyPanel({ icon: Icon, title, description, children }) {
-  return <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_24px_rgba(11,37,69,0.06)]">
+  return <section className="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-[0_10px_28px_rgba(11,37,69,0.07)]">
     <div className="h-1 bg-gradient-to-r from-brand-600 to-[#0b2545]" />
-    <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+    <div className="flex items-start gap-3 border-b border-slate-100 bg-gradient-to-r from-white to-[#f3faf8] px-5 py-5 sm:px-6">
       <span className="rounded-xl bg-brand-50 p-2.5 text-brand-700"><Icon size={20} aria-hidden="true" /></span>
       <div>
         <h2 className="text-base font-bold text-[#0b2545] sm:text-lg">{title}</h2>

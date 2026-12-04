@@ -7,11 +7,11 @@ async function checkDatabase() {
     const [databaseRows] = await pool.query("SELECT DATABASE() AS database_name");
     const [tableRows] = await pool.query(
       "SELECT table_name FROM information_schema.tables " +
-        "WHERE table_schema = DATABASE() AND table_name IN ('users', 'rooms', 'room_assignments', 'properties', 'user_profiles', 'room_photos', 'room_gallery_photos', 'tenant_invitations', 'assignment_details', 'property_join_codes', 'property_join_requests', 'bills', 'payments', 'maintenance_requests', 'maintenance_request_photos', 'announcements', 'announcement_comments', 'room_applications', 'application_notifications')"
+        "WHERE table_schema = DATABASE() AND table_name IN ('users', 'rooms', 'room_assignments', 'properties', 'landlord_payment_details', 'user_profiles', 'room_photos', 'room_gallery_photos', 'tenant_invitations', 'assignment_details', 'bills', 'payments', 'maintenance_requests', 'maintenance_request_photos', 'maintenance_comments', 'announcements', 'announcement_comments', 'room_applications', 'application_notifications')"
     );
 
     const found = new Set(tableRows.map((row) => row.TABLE_NAME || row.table_name));
-    const missing = ["users", "rooms", "room_assignments", "properties", "user_profiles", "room_photos", "room_gallery_photos", "tenant_invitations", "assignment_details", "property_join_codes", "property_join_requests", "bills", "payments", "maintenance_requests", "maintenance_request_photos", "announcements", "announcement_comments", "room_applications", "application_notifications"].filter(
+    const missing = ["users", "rooms", "room_assignments", "properties", "landlord_payment_details", "user_profiles", "room_photos", "room_gallery_photos", "tenant_invitations", "assignment_details", "bills", "payments", "maintenance_requests", "maintenance_request_photos", "maintenance_comments", "announcements", "announcement_comments", "room_applications", "application_notifications"].filter(
       (name) => !found.has(name)
     );
 

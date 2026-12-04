@@ -6,6 +6,7 @@ router.use(requireAuth);
 const tenant = requireRole('tenant');
 const landlord = requireRole('landlord');
 const statuses = ['Approved', 'Rejected', 'Additional Information Required'];
+const activeRoomMessage = 'You currently have an active room assignment. Please complete the move-out process before applying for another room.';
 
 function fail(message, status = 400) { throw Object.assign(new Error(message), { status }); }
 function id(value) { const number = Number(value); if (!Number.isSafeInteger(number) || number < 1) fail('Application not found.', 404); return number; }
@@ -73,6 +74,11 @@ router.get('/mine', tenant, async (req, res) => {
   res.json(rows);
 });
 
+router.get('/eligibility', tenant, async (req, res) => {
+  const [rows] = await pool.execute('SELECT id FROM room_assignments WHERE tenant_id=? AND move_out_date IS NULL LIMIT 1', [req.user.id]);
+  res.set('Cache-Control', 'no-store').json({ can_apply: rows.length === 0, message: rows.length ? activeRoomMessage : '' });
+});
+
 router.get('/landlord', landlord, async (req, res) => {
   const [rows] = await pool.execute(`SELECT a.id,a.status,a.full_name,a.contact_number,a.created_at,a.updated_at,a.reviewed_at,a.landlord_message,
     r.room_number,r.monthly_rent,p.name AS property_name,up.photo AS applicant_photo
@@ -114,7 +120,7 @@ router.post('/', tenant, async (req, res) => {
     const room = await availability(db, roomId);
     if (room.spaces <= 0) fail('This room has no available spaces.', 409);
     const [active] = await db.execute('SELECT id FROM room_assignments WHERE tenant_id=? AND move_out_date IS NULL LIMIT 1', [req.user.id]);
-    if (active.length) fail('You already have an assigned room.', 409);
+    if (active.length) fail(activeRoomMessage, 409);
     const [existing] = await db.execute('SELECT id FROM room_applications WHERE tenant_id=? AND room_id=? AND status IN ("Pending","Approved","Additional Information Required") LIMIT 1', [req.user.id, roomId]);
     if (existing.length) fail('You already have an active application for this room.', 409);
     const [result] = await db.execute(`INSERT INTO room_applications(room_id,tenant_id,full_name,contact_number,email,valid_id,valid_id_type,notes)
@@ -123,6 +129,37 @@ router.post('/', tenant, async (req, res) => {
     return result.insertId;
   });
   res.status(201).json({ id: applicationId, status: 'Pending', message: 'Your application was sent to the landlord for review.' });
+});
+
+router.put('/:id', tenant, async (req, res) => {
+  const body = req.body || {};
+  const fullName = field(body.full_name, 150, 'full name');
+  const phone = field(body.contact_number, 30, 'contact number');
+  const applicantEmail = email(body.email);
+  const notes = field(body.notes ?? '', 2000, 'notes', false);
+  const newId = body.valid_id ? document(body.valid_id) : null;
+  await transaction(async db => {
+    const [rows] = await db.execute(`SELECT a.id,a.room_id,r.landlord_id,r.room_number FROM room_applications a
+      JOIN rooms r ON r.id=a.room_id WHERE a.id=? AND a.tenant_id=? AND a.status="Pending" FOR UPDATE`, [id(req.params.id), req.user.id]);
+    if (!rows.length) fail('Only your pending applications can be edited.', 409);
+    const application = rows[0];
+    await db.execute(`UPDATE room_applications SET full_name=?,contact_number=?,email=?,notes=?,
+      valid_id=COALESCE(?,valid_id),valid_id_type=COALESCE(?,valid_id_type) WHERE id=?`,
+    [fullName, phone, applicantEmail, notes, newId?.value ?? null, newId?.type ?? null, application.id]);
+    await db.execute('INSERT INTO application_notifications(application_id,recipient_id,message) VALUES (?,?,?)',
+      [application.id, application.landlord_id, `${fullName} edited their application for Room ${application.room_number}.`]);
+  });
+  res.json({ message: 'Your application was updated.' });
+});
+
+router.delete('/:id', tenant, async (req, res) => {
+  await transaction(async db => {
+    const [rows] = await db.execute('SELECT id FROM room_applications WHERE id=? AND tenant_id=? AND status="Pending" FOR UPDATE',
+      [id(req.params.id), req.user.id]);
+    if (!rows.length) fail('Only your pending applications can be deleted.', 409);
+    await db.execute('DELETE FROM room_applications WHERE id=?', [rows[0].id]);
+  });
+  res.json({ message: 'Your pending application was deleted.' });
 });
 
 router.put('/:id/resubmit', tenant, async (req, res) => {
@@ -136,6 +173,8 @@ router.put('/:id/resubmit', tenant, async (req, res) => {
     const [rows] = await db.execute(`SELECT a.id,r.landlord_id,r.room_number FROM room_applications a JOIN rooms r ON r.id=a.room_id
       WHERE a.id=? AND a.tenant_id=? AND a.status="Additional Information Required" FOR UPDATE`, [id(req.params.id), req.user.id]);
     if (!rows.length) fail('This application cannot be updated.', 404);
+    const [active] = await db.execute('SELECT id FROM room_assignments WHERE tenant_id=? AND move_out_date IS NULL LIMIT 1', [req.user.id]);
+    if (active.length) fail(activeRoomMessage, 409);
     await db.execute(`UPDATE room_applications SET full_name=?,contact_number=?,email=?,notes=?,valid_id=COALESCE(?,valid_id),valid_id_type=COALESCE(?,valid_id_type),status="Pending",landlord_message=NULL,reviewed_at=NULL WHERE id=?`,
       [fullName, phone, applicantEmail, notes, newId?.value ?? null, newId?.type ?? null, rows[0].id]);
     await db.execute('INSERT INTO application_notifications(application_id,recipient_id,message) VALUES (?,?,?)', [rows[0].id, rows[0].landlord_id, `${fullName} updated their application for Room ${rows[0].room_number}.`]);

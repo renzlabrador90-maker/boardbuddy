@@ -47,7 +47,7 @@ export default function MyRoomPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 rounded-[28px] border border-white bg-gradient-to-br from-[#f0faf8] via-[#f6fafc] to-[#f1f4fb] p-4 shadow-sm sm:p-6 lg:p-8">
       <PageBanner eyebrow="My home" title="My room" description="Your assigned room and boarding house details, all in one place." />
       <Notice error={error} message={message} />
       {loading ? <p role="status" className="text-sm text-slate-500">Loading your room…</p> : error && !room ? (
@@ -115,7 +115,7 @@ function Detail({ icon: Icon, label, value, tone }) {
 }
 
 function RoomPanel({ title, description, children }) {
-  return <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-100 bg-[#f8fbfa] px-5 py-4 sm:px-6"><h2 className="text-base font-bold text-[#0b2545] sm:text-lg">{title}</h2>{description && <p className="mt-1 text-sm text-slate-600">{description}</p>}</div><div className="p-5 sm:p-6">{children}</div></section>;
+  return <section className="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-[0_10px_28px_rgba(11,37,69,0.07)]"><div className="h-1 bg-gradient-to-r from-brand-500 to-[#0b2545]" /><div className="border-b border-slate-100 bg-gradient-to-r from-white to-[#f3faf8] px-5 py-5 sm:px-6"><h2 className="text-base font-bold text-[#0b2545] sm:text-lg">{title}</h2>{description && <p className="mt-1 text-sm text-slate-600">{description}</p>}</div><div className="p-5 sm:p-6">{children}</div></section>;
 }
 
 function OccupantCard({ person, isYou = false }) {

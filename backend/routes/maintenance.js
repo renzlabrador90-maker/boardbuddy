@@ -30,12 +30,19 @@ function photo(value) {
 router.get('/', async (req, res) => {
   const where = req.user.role === 'landlord' ? 'r.landlord_id=?' : 'a.tenant_id=?';
   const [requests] = await pool.execute(`SELECT m.id,m.title,m.description,m.category,m.urgency,m.status,m.created_at,m.updated_at,
-    r.room_number,u.full_name AS tenant_name,p.issue_photo,p.completion_photo
+    r.room_number,u.full_name AS tenant_name,profile.photo AS tenant_photo,p.issue_photo,p.completion_photo
     FROM maintenance_requests m JOIN room_assignments a ON a.id=m.assignment_id
     JOIN rooms r ON r.id=a.room_id JOIN users u ON u.id=a.tenant_id
+    LEFT JOIN user_profiles profile ON profile.user_id=u.id
     LEFT JOIN maintenance_request_photos p ON p.request_id=m.id
     WHERE ${where} ORDER BY m.created_at DESC,m.id DESC`, [req.user.id]);
-  res.json({ requests });
+  if (!requests.length) return res.json({ requests });
+  const [comments] = await pool.execute(`SELECT c.id,c.request_id,c.body,c.created_at,u.full_name AS author,profile.photo
+    FROM maintenance_comments c JOIN maintenance_requests m ON m.id=c.request_id
+    JOIN room_assignments a ON a.id=m.assignment_id JOIN rooms r ON r.id=a.room_id
+    JOIN users u ON u.id=c.tenant_id LEFT JOIN user_profiles profile ON profile.user_id=u.id
+    WHERE ${where} ORDER BY c.created_at,c.id`, [req.user.id]);
+  res.json({ requests: requests.map(request => ({ ...request, comments: comments.filter(comment => comment.request_id === request.id) })) });
 });
 
 router.post('/', tenant, async (req, res) => {
@@ -57,6 +64,17 @@ router.post('/', tenant, async (req, res) => {
     res.status(201).json({ id: result.insertId, message: 'Maintenance request sent to your landlord.' });
   } catch (error) { await db.rollback(); throw error; }
   finally { db.release(); }
+});
+
+router.post('/:id/comments', tenant, async (req, res) => {
+  const requestId = id(req.params.id);
+  const body = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
+  if (!body || body.length > 1000) fail('Write a comment of up to 1,000 characters.');
+  const [result] = await pool.execute(`INSERT INTO maintenance_comments(request_id,tenant_id,body)
+    SELECT m.id,?,? FROM maintenance_requests m JOIN room_assignments a ON a.id=m.assignment_id
+    WHERE m.id=? AND a.tenant_id=?`, [req.user.id, body, requestId, req.user.id]);
+  if (!result.affectedRows) fail('Request not found.', 404);
+  res.status(201).json({ id: result.insertId, message: 'Comment posted.' });
 });
 
 router.patch('/:id/status', landlord, async (req, res) => {

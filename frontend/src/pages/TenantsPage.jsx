@@ -58,12 +58,12 @@ export default function TenantsPage() {
 
   const selectedRoom = rooms.find(room => String(room.id) === String(form.room_id));
 
-  return <div className="space-y-6">
+  return <div className="space-y-6 rounded-[28px] border border-white bg-gradient-to-br from-[#f0faf8] via-[#f6fafc] to-[#f1f4fb] p-4 shadow-sm sm:p-6 lg:p-8">
     <PageBanner eyebrow="Property" title="Tenants" description="Manage current tenants, new requests, and past tenants in one place." action={<button type="button" className="bb-refresh-button" disabled={loading || busy} onClick={async () => { setError(''); setLoading(true); try { await load(); setRefreshKey(value => value + 1); } catch (e) { setError(errorMessage(e)); } finally { setLoading(false); } }}><RefreshCw size={16} aria-hidden="true" />Refresh</button>} />
     <Notice error={error} message={message} />
     {loading ? <p role="status" className="text-sm text-slate-600">Loading tenants…</p> : <div className="space-y-6">
-      <nav aria-label="Tenant sections" className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
-        {tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => { setTab(id); setMove(null); setError(''); setMessage(''); }} className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${tab === id ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800'}`}><Icon size={17} aria-hidden="true" />{label}{id === 'current' && <span className={`rounded-full px-2 py-0.5 text-xs ${tab === id ? 'bg-white/20' : 'bg-brand-50 text-brand-800'}`}>{data.tenants.length}</span>}</button>)}
+      <nav aria-label="Tenant sections" className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_8px_24px_rgba(11,37,69,0.06)]">
+        {tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => { setTab(id); setMove(null); setError(''); setMessage(''); }} className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${tab === id ? 'bg-[#0b625e] text-white shadow-[0_5px_14px_rgba(8,123,114,0.22)]' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800'}`}><Icon size={17} aria-hidden="true" />{label}{id === 'current' && <span className={`rounded-full px-2 py-0.5 text-xs ${tab === id ? 'bg-white/20' : 'bg-brand-50 text-brand-800'}`}>{data.tenants.length}</span>}</button>)}
       </nav>
 
       {tab === 'current' && <SectionCard title="Current tenants" description="Registered tenants with an active room assignment.">

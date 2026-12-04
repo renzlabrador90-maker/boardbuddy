@@ -15,10 +15,10 @@ const styles = {
   Completed: "bg-green-100 text-green-700",
 };
 
-export default function StatusBadge({ status }) {
+export default function StatusBadge({ status, size = "default" }) {
   return (
     <span
-      className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${
+      className={`inline-flex max-w-full items-center rounded-full text-center font-semibold ${size === "large" ? "px-4 py-2 text-sm leading-6" : "px-2.5 py-1 text-xs leading-5"} ${
         styles[status] || "bg-gray-100 text-gray-700"
       }`}
     >

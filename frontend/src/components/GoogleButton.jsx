@@ -3,7 +3,7 @@ import { googleClientIdRequest } from "../services/api";
 
 const SCRIPT_URL = "https://accounts.google.com/gsi/client";
 
-export default function GoogleButton({ onCredential, showDivider = true, showUnavailable = false }) {
+export default function GoogleButton({ onCredential, showDivider = true, showUnavailable = false, maxWidth = 380 }) {
   const buttonRef = useRef(null);
   const callbackRef = useRef(onCredential);
   const [clientId, setClientId] = useState(null);
@@ -45,7 +45,7 @@ export default function GoogleButton({ onCredential, showDivider = true, showUna
         theme: "outline",
         size: "large",
         text: "continue_with",
-        width: Math.min(Math.max(buttonRef.current.clientWidth, 240), 380),
+        width: Math.min(Math.max(buttonRef.current.clientWidth, 240), maxWidth),
       });
     }
 
@@ -62,7 +62,7 @@ export default function GoogleButton({ onCredential, showDivider = true, showUna
       active = false;
       script.removeEventListener("load", renderButton);
     };
-  }, [clientId]);
+  }, [clientId, maxWidth]);
 
   if (!clientId && !showUnavailable) return null;
   return (

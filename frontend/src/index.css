@@ -1,20 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-500: #14b8a6;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --color-brand-900: #134e4a;
+  --color-brand-50: #edf8f5;
+  --color-brand-100: #d5eee7;
+  --color-brand-200: #a9dbd0;
+  --color-brand-300: #72c4b6;
+  --color-brand-500: #18a999;
+  --color-brand-600: #0b9185;
+  --color-brand-700: #087b72;
+  --color-brand-800: #0b625e;
+  --color-brand-900: #104e4d;
 }
 
 body {
   margin: 0;
-  background-color: #f8fafc;
-  color: #1f2937;
-  font-family: Inter, system-ui, Arial, sans-serif;
+  background-color: #f5f8f7;
+  color: #243746;
+  font-family: "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif;
+  letter-spacing: -0.025em;
 }
 
 button {
@@ -55,6 +65,45 @@ button:disabled {
 
 .bb-refresh-button:disabled {
   opacity: 0.55;
+}
+
+::selection {
+  background-color: #ccfbf1;
+  color: #0b2545;
+}
+
+form :is(input:not([type="file"]):not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+form :is(input:not([type="file"]):not([type="checkbox"]):not([type="radio"]), select, textarea):focus-visible {
+  border-color: var(--color-brand-700);
+  box-shadow: 0 0 0 3px rgb(8 123 114 / 14%);
+}
+
+form :is(input:not([type="file"]):not([type="checkbox"]):not([type="radio"]), select, textarea):hover:not(:disabled):not(:focus-visible) {
+  border-color: var(--color-brand-300);
+}
+
+form :is(input:not([type="file"]):not([type="checkbox"]):not([type="radio"]), select, textarea):disabled {
+  background-color: #f1f5f9;
+  cursor: not-allowed;
+}
+
+form label:focus-within {
+  color: var(--color-brand-900);
+}
+
+form :is(input:not([type="file"]):not([type="checkbox"]):not([type="radio"]), select, textarea):user-invalid {
+  border-color: #dc2626;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @media print {

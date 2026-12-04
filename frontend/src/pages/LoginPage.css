@@ -52,6 +52,11 @@
   }
 }
 
+.login-page__google-button--login {
+  margin-block: 0;
+  transform: none;
+}
+
 .login-page__spinner {
   width: 1rem;
   height: 1rem;
