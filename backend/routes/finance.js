@@ -12,6 +12,11 @@ function cents(value) {
   if(result<=0) fail('Amount must be greater than zero.');
   return result;
 }
+function utilityCents(value) {
+  if (!/^\d{1,8}(\.\d{1,2})?$/.test(String(value))) fail('Enter a valid room utility total with up to two decimal places.');
+  const [whole, fraction=''] = String(value).split('.');
+  return Number(whole)*100+Number(fraction.padEnd(2,'0'));
+}
 function validDate(value) {
   return typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value;
 }
@@ -52,6 +57,44 @@ router.post('/bills',owner,async(req,res)=>{
   if(!assignment.length) fail('Active tenant assignment not found.',404);
   const [result]=await pool.execute('INSERT INTO bills(assignment_id,title,billing_period,amount,due_date) VALUES (?,?,?,?,?)',[b.assignment_id,title,b.billing_period,amount,b.due_date]);
   res.status(201).json({id:result.insertId,message:'Bill created.'});
+});
+router.post('/utility-bills',owner,async(req,res)=>{
+  const body=req.body || {};
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(body.billing_period || '') || !validDate(body.due_date)) fail('Choose a billing month and a valid due date.');
+  const roomId=Number(body.room_id);
+  if(!Number.isSafeInteger(roomId) || roomId<1) fail('Choose a room.');
+  const totals={
+    electricity:utilityCents(body.electricity_total),
+    water:utilityCents(body.water_total),
+  };
+  if(!totals.electricity && !totals.water) fail('Enter an electricity or water total for this room.');
+  if(!Array.isArray(body.shares) || !body.shares.length || body.shares.length>255) fail('Choose active tenants in this room.');
+  if(body.shares.some(row=>!row || typeof row!=='object')) fail('Enter a share for each active tenant.');
+  const shares=body.shares.map(row=>({
+    assignment_id:Number(row.assignment_id),
+    electricity:utilityCents(row.electricity),
+    water:utilityCents(row.water),
+  }));
+  if(shares.some(row=>!Number.isSafeInteger(row.assignment_id) || row.assignment_id<1) || new Set(shares.map(row=>row.assignment_id)).size!==shares.length) fail('Choose each active tenant once.');
+  if(shares.reduce((sum,row)=>sum+row.electricity,0)!==totals.electricity || shares.reduce((sum,row)=>sum+row.water,0)!==totals.water) fail('Tenant shares must add up to the electricity and water totals.');
+  const db=await pool.getConnection();
+  try {
+    await db.beginTransaction();
+    const [rooms]=await db.execute('SELECT id FROM rooms WHERE id=? AND landlord_id=? FOR UPDATE',[roomId,req.user.id]);
+    if(!rooms.length) fail('Room not found.',404);
+    const [active]=await db.execute('SELECT id FROM room_assignments WHERE room_id=? AND move_out_date IS NULL ORDER BY id FOR UPDATE',[roomId]);
+    if(!active.length || active.length!==shares.length || active.some(row=>!shares.some(share=>share.assignment_id===row.id))) fail('The active tenant list changed. Refresh the page and try again.',409);
+    let count=0;
+    for(const share of shares){
+      for(const [key,title] of [['electricity','Electricity'],['water','Water']]){
+        if(!totals[key] || !share[key]) continue;
+        await db.execute('INSERT INTO bills(assignment_id,title,billing_period,amount,due_date) VALUES (?,?,?,?,?)',[share.assignment_id,title,body.billing_period,(share[key]/100).toFixed(2),body.due_date]);
+        count++;
+      }
+    }
+    await db.commit();
+    res.status(201).json({message:`${count} utility ${count===1?'bill':'bills'} created.`});
+  }catch(e){await db.rollback();throw e;}finally{db.release();}
 });
 router.post('/payments',tenant,async(req,res)=>{
   const b=req.body || {};
