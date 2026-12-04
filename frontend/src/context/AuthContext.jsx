@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { currentUserRequest, googleSignInRequest, loginRequest, registerRequest } from "../services/api";
 import { AuthContext } from "./AuthContextStore";
+import SaveRecoveryCode from "../components/SaveRecoveryCode";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [newRecoveryCode, setNewRecoveryCode] = useState(null);
   const [checkingSession, setCheckingSession] = useState(
     () => Boolean(sessionStorage.getItem("bb_token") || localStorage.getItem("bb_token"))
   );
@@ -50,10 +52,13 @@ export function AuthProvider({ children }) {
   }
 
   async function googleSignIn(credential, role, remember = false) {
-    await saveSession(await googleSignInRequest(credential, role, remember), remember);
+    const session = await googleSignInRequest(credential, role, remember);
+    if (session.recoveryCode) setNewRecoveryCode(session.recoveryCode);
+    await saveSession(session, remember);
   }
 
   function logout() {
+    setNewRecoveryCode(null);
     sessionStorage.removeItem("bb_token");
     localStorage.removeItem("bb_token");
     setUser(null);
@@ -65,7 +70,10 @@ export function AuthProvider({ children }) {
         <div className="flex min-h-screen items-center justify-center text-gray-500">
           Checking session...
         </div>
-      ) : children}
+      ) : <>
+        <div inert={Boolean(newRecoveryCode)}>{children}</div>
+        {newRecoveryCode && <SaveRecoveryCode code={newRecoveryCode} onContinue={() => setNewRecoveryCode(null)} />}
+      </>}
     </AuthContext.Provider>
   );
 }

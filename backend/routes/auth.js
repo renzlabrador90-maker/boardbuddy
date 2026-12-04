@@ -36,6 +36,15 @@ function makeToken(userId, authVersion = 0, remember = false) {
   });
 }
 
+async function issueRecoveryCodeIfMissing(userId) {
+  const recoveryCode = makeRecoveryCode();
+  const [result] = await pool.execute(
+    'INSERT IGNORE INTO password_recovery (user_id, code_hash) VALUES (?, ?)',
+    [userId, hashSecret(normalizeRecoveryCode(recoveryCode))]
+  );
+  return result.affectedRows === 1 ? recoveryCode : null;
+}
+
 router.post("/register", async (req, res) => {
   const { full_name, username, email, password, role } = req.body || {};
   const name = typeof full_name === "string" ? full_name.trim() : "";
@@ -237,7 +246,8 @@ router.post("/google", async (req, res) => {
   );
   if (googleUsers.length > 0) {
     const user = googleUsers[0];
-    return res.json({ token: makeToken(user.id, user.auth_version, req.body?.remember === true), user: publicUser(user) });
+    const recoveryCode = await issueRecoveryCodeIfMissing(user.id);
+    return res.json({ token: makeToken(user.id, user.auth_version, req.body?.remember === true), user: publicUser(user), ...(recoveryCode && { recoveryCode }) });
   }
 
   const [emailUsers] = await pool.execute(
@@ -268,7 +278,8 @@ router.post("/google", async (req, res) => {
       }
       throw error;
     }
-    return res.json({ token: makeToken(user.id, user.auth_version, req.body?.remember === true), user: publicUser(user) });
+    const recoveryCode = await issueRecoveryCodeIfMissing(user.id);
+    return res.json({ token: makeToken(user.id, user.auth_version, req.body?.remember === true), user: publicUser(user), ...(recoveryCode && { recoveryCode }) });
   }
 
   if (role !== "landlord" && role !== "tenant") {
@@ -278,21 +289,32 @@ router.post("/google", async (req, res) => {
     });
   }
 
+  const recoveryCode = makeRecoveryCode();
+  const db = await pool.getConnection();
   let result;
   try {
-    [result] = await pool.execute(
+    await db.beginTransaction();
+    [result] = await db.execute(
       "INSERT INTO users (full_name, username, email, password_hash, google_id, role) VALUES (?, NULL, ?, NULL, ?, ?)",
       [name, email, profile.sub, role]
     );
+    await db.execute(
+      'INSERT INTO password_recovery (user_id, code_hash) VALUES (?, ?)',
+      [result.insertId, hashSecret(normalizeRecoveryCode(recoveryCode))]
+    );
+    await db.commit();
   } catch (error) {
+    await db.rollback();
     if (error.code === "ER_DUP_ENTRY") {
       return res.status(409).json({ message: "Account already exists. Please try signing in." });
     }
     throw error;
+  } finally {
+    db.release();
   }
 
   const user = { id: result.insertId, full_name: name, username: null, email, role };
-  res.status(201).json({ token: makeToken(user.id, 0, req.body?.remember === true), user });
+  res.status(201).json({ token: makeToken(user.id, 0, req.body?.remember === true), user, recoveryCode });
 });
 
 router.get("/me", requireAuth, async (req, res) => {
