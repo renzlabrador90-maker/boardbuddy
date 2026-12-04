@@ -7,6 +7,12 @@ async function migrate() {
       const sql = fs.readFileSync(path.join(__dirname, 'database', file), 'utf8');
       for (const statement of sql.split(';').filter(s => s.trim())) await pool.query(statement);
     }
+    const [authorColumns] = await pool.query("SHOW COLUMNS FROM announcements LIKE 'author_id'");
+    if (!authorColumns.length) await pool.query('ALTER TABLE announcements ADD COLUMN author_id INT UNSIGNED NULL AFTER landlord_id');
+    const [authorIndexes] = await pool.query("SHOW INDEX FROM announcements WHERE Key_name = 'idx_announcements_author'");
+    if (!authorIndexes.length) await pool.query('ALTER TABLE announcements ADD INDEX idx_announcements_author (author_id)');
+    const [authorForeignKeys] = await pool.query("SELECT CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'announcements' AND CONSTRAINT_NAME = 'fk_announcements_author'");
+    if (!authorForeignKeys.length) await pool.query('ALTER TABLE announcements ADD CONSTRAINT fk_announcements_author FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE RESTRICT');
     const [usernameColumns] = await pool.query("SHOW COLUMNS FROM users LIKE 'username'");
     if (!usernameColumns.length) await pool.query('ALTER TABLE users ADD COLUMN username VARCHAR(30) NULL AFTER full_name');
     const [emailColumns] = await pool.query("SHOW COLUMNS FROM users LIKE 'email'");

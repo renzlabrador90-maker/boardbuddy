@@ -27,15 +27,20 @@ function commentInput(value) {
 
 router.get('/', async (req, res) => {
   const [announcements] = req.user.role === 'landlord'
-    ? await pool.execute(`SELECT a.id,a.title,a.body,a.pinned,a.created_at,a.updated_at,p.name AS property_name,u.full_name AS author
-      FROM announcements a JOIN users u ON u.id=a.landlord_id LEFT JOIN properties p ON p.landlord_id=a.landlord_id
+    ? await pool.execute(`SELECT a.id,a.title,a.body,a.pinned,a.created_at,a.updated_at,p.name AS property_name,u.full_name AS author,u.role AS author_role,COALESCE(a.author_id,a.landlord_id) AS author_id
+      FROM announcements a JOIN users u ON u.id=COALESCE(a.author_id,a.landlord_id) LEFT JOIN properties p ON p.landlord_id=a.landlord_id
       WHERE a.landlord_id=? ORDER BY a.pinned DESC,a.created_at DESC,a.id DESC`, [req.user.id])
-    : await pool.execute(`SELECT a.id,a.title,a.body,a.pinned,a.created_at,a.updated_at,p.name AS property_name,u.full_name AS author
-      FROM announcements a JOIN users u ON u.id=a.landlord_id LEFT JOIN properties p ON p.landlord_id=a.landlord_id
+    : await pool.execute(`SELECT a.id,a.title,a.body,a.pinned,a.created_at,a.updated_at,p.name AS property_name,u.full_name AS author,u.role AS author_role,COALESCE(a.author_id,a.landlord_id) AS author_id
+      FROM announcements a JOIN users u ON u.id=COALESCE(a.author_id,a.landlord_id) LEFT JOIN properties p ON p.landlord_id=a.landlord_id
       WHERE a.landlord_id IN (SELECT DISTINCT r.landlord_id FROM room_assignments x JOIN rooms r ON r.id=x.room_id
         WHERE x.tenant_id=? AND x.move_out_date IS NULL)
       ORDER BY a.pinned DESC,a.created_at DESC,a.id DESC`, [req.user.id]);
-  res.json({ announcements });
+  const [activeRooms] = req.user.role === 'tenant'
+    ? await pool.execute(`SELECT r.landlord_id,p.name AS property_name FROM room_assignments x
+      JOIN rooms r ON r.id=x.room_id LEFT JOIN properties p ON p.landlord_id=r.landlord_id
+      WHERE x.tenant_id=? AND x.move_out_date IS NULL ORDER BY x.id DESC LIMIT 1`, [req.user.id])
+    : [[]];
+  res.json({ announcements, can_post: req.user.role === 'landlord' || activeRooms.length > 0, posting_property: activeRooms[0]?.property_name || null });
 });
 
 router.get('/:id/comments', async (req, res) => {
@@ -54,9 +59,18 @@ router.get('/:id/comments', async (req, res) => {
   res.json({ comments });
 });
 
-router.post('/', landlord, async (req, res) => {
+router.post('/', async (req, res) => {
   const { title, text, pinned } = announcementInput(req.body);
-  const [result] = await pool.execute('INSERT INTO announcements(landlord_id,title,body,pinned) VALUES (?,?,?,?)', [req.user.id, title, text, pinned]);
+  if (!['landlord', 'tenant'].includes(req.user.role)) fail('Not allowed to post announcements.', 403);
+  let result;
+  if (req.user.role === 'landlord') {
+    [result] = await pool.execute('INSERT INTO announcements(landlord_id,author_id,title,body,pinned) VALUES (?,?,?,?,?)', [req.user.id, req.user.id, title, text, pinned]);
+  } else {
+    [result] = await pool.execute(`INSERT INTO announcements(landlord_id,author_id,title,body,pinned)
+      SELECT r.landlord_id,?,?,?,FALSE FROM room_assignments x JOIN rooms r ON r.id=x.room_id
+      WHERE x.tenant_id=? AND x.move_out_date IS NULL ORDER BY x.id DESC LIMIT 1`, [req.user.id, title, text, req.user.id]);
+    if (!result.affectedRows) fail('Join a boarding house before posting an announcement.', 403);
+  }
   res.status(201).json({ id: result.insertId, message: 'Announcement posted.' });
 });
 
@@ -97,14 +111,17 @@ router.delete('/:id/comments/:commentId', async (req, res) => {
   res.json({ message: 'Comment deleted.' });
 });
 
-router.put('/:id', landlord, async (req, res) => {
+router.put('/:id', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isSafeInteger(id) || id < 1) fail('Announcement not found.', 404);
   const { title, text, pinned } = announcementInput(req.body);
-  const [result] = await pool.execute(
-    'UPDATE announcements SET title=?,body=?,pinned=? WHERE id=? AND landlord_id=?',
-    [title, text, pinned, id, req.user.id]
-  );
+  if (!['landlord', 'tenant'].includes(req.user.role)) fail('Not allowed to edit announcements.', 403);
+  const [result] = req.user.role === 'landlord'
+    ? await pool.execute('UPDATE announcements SET title=?,body=?,pinned=? WHERE id=? AND landlord_id=? AND COALESCE(author_id,landlord_id)=?', [title, text, pinned, id, req.user.id, req.user.id])
+    : await pool.execute(`UPDATE announcements a SET a.title=?,a.body=? WHERE a.id=? AND a.author_id=? AND EXISTS (
+      SELECT 1 FROM room_assignments x JOIN rooms r ON r.id=x.room_id
+      WHERE x.tenant_id=? AND x.move_out_date IS NULL AND r.landlord_id=a.landlord_id
+    )`, [title, text, id, req.user.id, req.user.id]);
   if (!result.affectedRows) fail('Announcement not found.', 404);
   res.json({ message: 'Announcement updated.' });
 });
