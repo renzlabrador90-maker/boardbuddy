@@ -27,11 +27,11 @@ function commentInput(value) {
 
 router.get('/', async (req, res) => {
   const [announcements] = req.user.role === 'landlord'
-    ? await pool.execute(`SELECT a.id,a.title,a.body,a.pinned,a.created_at,a.updated_at,p.name AS property_name,u.full_name AS author,u.role AS author_role,COALESCE(a.author_id,a.landlord_id) AS author_id
-      FROM announcements a JOIN users u ON u.id=COALESCE(a.author_id,a.landlord_id) LEFT JOIN properties p ON p.landlord_id=a.landlord_id
+    ? await pool.execute(`SELECT a.id,a.title,a.body,a.pinned,a.created_at,a.updated_at,p.name AS property_name,u.full_name AS author,u.role AS author_role,up.photo AS author_photo,COALESCE(a.author_id,a.landlord_id) AS author_id
+      FROM announcements a JOIN users u ON u.id=COALESCE(a.author_id,a.landlord_id) LEFT JOIN user_profiles up ON up.user_id=u.id LEFT JOIN properties p ON p.landlord_id=a.landlord_id
       WHERE a.landlord_id=? ORDER BY a.pinned DESC,a.created_at DESC,a.id DESC`, [req.user.id])
-    : await pool.execute(`SELECT a.id,a.title,a.body,a.pinned,a.created_at,a.updated_at,p.name AS property_name,u.full_name AS author,u.role AS author_role,COALESCE(a.author_id,a.landlord_id) AS author_id
-      FROM announcements a JOIN users u ON u.id=COALESCE(a.author_id,a.landlord_id) LEFT JOIN properties p ON p.landlord_id=a.landlord_id
+    : await pool.execute(`SELECT a.id,a.title,a.body,a.pinned,a.created_at,a.updated_at,p.name AS property_name,u.full_name AS author,u.role AS author_role,up.photo AS author_photo,COALESCE(a.author_id,a.landlord_id) AS author_id
+      FROM announcements a JOIN users u ON u.id=COALESCE(a.author_id,a.landlord_id) LEFT JOIN user_profiles up ON up.user_id=u.id LEFT JOIN properties p ON p.landlord_id=a.landlord_id
       WHERE a.landlord_id IN (SELECT DISTINCT r.landlord_id FROM room_assignments x JOIN rooms r ON r.id=x.room_id
         WHERE x.tenant_id=? AND x.move_out_date IS NULL)
       ORDER BY a.pinned DESC,a.created_at DESC,a.id DESC`, [req.user.id]);
@@ -52,7 +52,7 @@ router.get('/:id/comments', async (req, res) => {
         WHERE x.tenant_id=? AND x.move_out_date IS NULL AND r.landlord_id=a.landlord_id
       )`, [id, req.user.id]);
   if (!visible.length) fail('Announcement not found.', 404);
-  const [comments] = await pool.execute(`SELECT c.id,c.body,c.created_at,c.tenant_id=? AS is_mine,u.full_name AS author,p.photo
+  const [comments] = await pool.execute(`SELECT c.id,c.body,c.created_at,c.tenant_id=? AS is_mine,u.full_name AS author,u.role AS author_role,p.photo
     FROM announcement_comments c JOIN users u ON u.id=c.tenant_id
     LEFT JOIN user_profiles p ON p.user_id=c.tenant_id
     WHERE c.announcement_id=? ORDER BY c.created_at ASC,c.id ASC`, [req.user.id, id]);

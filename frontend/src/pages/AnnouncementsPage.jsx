@@ -13,7 +13,7 @@ const formInputClass = 'mt-2 w-full rounded-xl border border-slate-200 bg-slate-
 const roleLabel = role => role === 'landlord' ? 'Landlord' : 'Tenant';
 
 function AuthorLabel({ item }) {
-  return <div className="flex min-w-0 items-center gap-2.5"><span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-700 to-[#0b2545] text-sm font-bold text-white">{item.author?.trim()?.[0]?.toUpperCase() || '?'}</span><div className="min-w-0"><p className="truncate text-xs font-semibold text-slate-800">{item.author}</p><span className="text-[11px] font-bold uppercase tracking-wide text-brand-700">{roleLabel(item.author_role)}</span></div></div>;
+  return <div className="flex min-w-0 items-center gap-2.5">{item.author_photo ? <img src={item.author_photo} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-white shadow-sm" /> : <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-700 to-[#0b2545] text-sm font-bold text-white">{item.author?.trim()?.[0]?.toUpperCase() || '?'}</span>}<div className="min-w-0"><p className="truncate text-xs font-semibold text-slate-800">{item.author}</p><span className="text-[11px] font-bold uppercase tracking-wide text-brand-700">{roleLabel(item.author_role)}</span></div></div>;
 }
 
 function AnnouncementForm({ form, setForm, editingId, busy, loading, landlord, onSubmit, onClose }) {
