@@ -22,14 +22,19 @@ async function requireAuth(req, res, next) {
   }
 
   const [rows] = await pool.execute(
-    "SELECT id, full_name, username, email, role FROM users WHERE id = ?",
+    "SELECT id, full_name, username, email, role, auth_version FROM users WHERE id = ?",
     [userId]
   );
   if (rows.length === 0) {
     return res.status(401).json({ message: "Account not found. Please sign in again." });
   }
+  if (Number(payload.version ?? 0) !== Number(rows[0].auth_version)) {
+    return res.status(401).json({ message: "Your password changed. Please sign in again." });
+  }
 
-  req.user = rows[0];
+  const user = { ...rows[0] };
+  delete user.auth_version;
+  req.user = user;
   next();
 }
 

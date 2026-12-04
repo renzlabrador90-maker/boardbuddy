@@ -17,6 +17,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [createdUsername, setCreatedUsername] = useState("");
+  const [recoveryCode, setRecoveryCode] = useState("");
 
   if (user) return <Navigate to="/dashboard" replace />;
 
@@ -41,13 +42,14 @@ export default function RegisterPage() {
     setError("");
     setLoading(true);
     try {
-      await register({
+      const result = await register({
         full_name: form.full_name.trim(),
         username: form.username.trim().toLowerCase(),
         password: form.password,
         role: form.role,
       });
       setCreatedUsername(form.username.trim().toLowerCase());
+      setRecoveryCode(result.recoveryCode);
       setForm({ full_name: "", username: "", password: "", confirm: "", role: "tenant" });
     } catch (err) {
       setError(err.response?.data?.message || err.message);
@@ -87,6 +89,7 @@ export default function RegisterPage() {
               <CheckCircle2 size={44} className="mx-auto text-brand-700" aria-hidden="true" />
               <p className="mt-4 text-lg font-bold text-[#0b2545]">Your account was created successfully.</p>
               <p className="mt-2 text-sm leading-6 text-slate-700">Log in with <strong>@{createdUsername}</strong> and the password you just created.</p>
+              <div className="mt-5 rounded-xl border border-teal-200 bg-white p-4 text-left"><p className="text-sm font-semibold text-[#0b2545]">Save your recovery code</p><p className="mt-1 text-xs leading-5 text-slate-600">You can use this code if you forget your password. It is shown only now. Keep it somewhere private.</p><code className="mt-3 block break-all rounded-lg bg-slate-100 p-3 text-center text-sm font-bold tracking-wide text-[#0b2545]">{recoveryCode}</code></div>
               <Link to="/login" className="login-page__submit mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-700 to-brand-600 px-4 font-semibold text-white shadow-[0_10px_20px_rgba(15,118,110,0.2)] hover:shadow-[0_14px_28px_rgba(15,118,110,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">Go to login<ArrowRight size={18} aria-hidden="true" /></Link>
             </div>
           ) : <>

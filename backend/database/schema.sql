@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
   username VARCHAR(30) NULL,
   email VARCHAR(255) NULL,
   password_hash VARCHAR(255) NULL,
+  auth_version INT UNSIGNED NOT NULL DEFAULT 0,
   google_id VARCHAR(255) NULL,
   role ENUM('landlord', 'tenant') NOT NULL,
   phone VARCHAR(30) NULL,
@@ -22,6 +23,17 @@ CREATE TABLE IF NOT EXISTS users (
   CONSTRAINT chk_users_login_method CHECK (
     password_hash IS NOT NULL OR google_id IS NOT NULL
   )
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS password_recovery (
+  user_id INT UNSIGNED NOT NULL,
+  code_hash CHAR(64) NULL,
+  email_token_hash CHAR(64) NULL,
+  email_token_expires_at DATETIME NULL,
+  last_email_sent_at DATETIME NULL,
+  PRIMARY KEY (user_id),
+  CONSTRAINT fk_password_recovery_user FOREIGN KEY (user_id)
+    REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS rooms (

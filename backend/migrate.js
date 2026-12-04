@@ -13,6 +13,10 @@ async function migrate() {
     if (emailColumns[0].Null === 'NO') await pool.query('ALTER TABLE users MODIFY COLUMN email VARCHAR(255) NULL');
     const [usernameIndexes] = await pool.query("SHOW INDEX FROM users WHERE Key_name = 'uq_users_username'");
     if (!usernameIndexes.length) await pool.query('ALTER TABLE users ADD UNIQUE KEY uq_users_username (username)');
+    const [authVersionColumns] = await pool.query("SHOW COLUMNS FROM users LIKE 'auth_version'");
+    if (!authVersionColumns.length) await pool.query('ALTER TABLE users ADD COLUMN auth_version INT UNSIGNED NOT NULL DEFAULT 0 AFTER password_hash');
+    const recoverySql = fs.readFileSync(path.join(__dirname, 'database', 'password_recovery.sql'), 'utf8');
+    for (const statement of recoverySql.split(';').filter(s => s.trim())) await pool.query(statement);
 
     const [tenantIdColumns] = await pool.query("SHOW COLUMNS FROM tenant_invitations LIKE 'tenant_id'");
     if (!tenantIdColumns.length) await pool.query('ALTER TABLE tenant_invitations ADD COLUMN tenant_id INT UNSIGNED NULL AFTER room_id');

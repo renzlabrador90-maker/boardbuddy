@@ -5,7 +5,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("bb_token");
+  const token = sessionStorage.getItem("bb_token") || localStorage.getItem("bb_token");
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -30,8 +30,8 @@ export async function googleClientIdRequest() {
   return response.data.clientId;
 }
 
-export async function googleSignInRequest(credential, role) {
-  const response = await api.post("/auth/google", { credential, role });
+export async function googleSignInRequest(credential, role, remember = false) {
+  const response = await api.post("/auth/google", { credential, role, remember });
   return response.data;
 }
 

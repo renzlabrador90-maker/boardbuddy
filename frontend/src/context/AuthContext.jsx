@@ -5,13 +5,13 @@ import { AuthContext } from "./AuthContextStore";
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [checkingSession, setCheckingSession] = useState(
-    () => Boolean(localStorage.getItem("bb_token"))
+    () => Boolean(sessionStorage.getItem("bb_token") || localStorage.getItem("bb_token"))
   );
 
   useEffect(() => {
     localStorage.removeItem("bb_mock_users");
     localStorage.removeItem("bb_user");
-    if (!localStorage.getItem("bb_token")) return;
+    if (!sessionStorage.getItem("bb_token") && !localStorage.getItem("bb_token")) return;
 
     let active = true;
     currentUserRequest()
@@ -19,6 +19,7 @@ export function AuthProvider({ children }) {
         if (active) setUser(currentUser);
       })
       .catch(() => {
+        sessionStorage.removeItem("bb_token");
         localStorage.removeItem("bb_token");
         if (active) setUser(null);
       })
@@ -31,26 +32,29 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  async function saveSession({ token, user }) {
-    localStorage.setItem("bb_token", token);
+  async function saveSession({ token, user }, remember = false) {
+    sessionStorage.removeItem("bb_token");
+    localStorage.removeItem("bb_token");
+    (remember ? localStorage : sessionStorage).setItem("bb_token", token);
     setUser(user);
     setCheckingSession(false);
     try { setUser(await currentUserRequest()); } catch { /* The profile can be refreshed later. */ }
   }
 
   async function login(credentials) {
-    await saveSession(await loginRequest(credentials));
+    await saveSession(await loginRequest(credentials), credentials.remember);
   }
 
   async function register(details) {
     return registerRequest(details);
   }
 
-  async function googleSignIn(credential, role) {
-    await saveSession(await googleSignInRequest(credential, role));
+  async function googleSignIn(credential, role, remember = false) {
+    await saveSession(await googleSignInRequest(credential, role, remember), remember);
   }
 
   function logout() {
+    sessionStorage.removeItem("bb_token");
     localStorage.removeItem("bb_token");
     setUser(null);
   }

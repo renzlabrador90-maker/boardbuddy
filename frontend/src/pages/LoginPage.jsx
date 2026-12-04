@@ -13,6 +13,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(false);
   const [pendingGoogleCredential, setPendingGoogleCredential] = useState(null);
   const identifierRef = useRef(null);
   const passwordRef = useRef(null);
@@ -45,6 +46,7 @@ export default function LoginPage() {
     const credentials = {
       identifier: identifierRef.current?.value ?? form.identifier,
       password: passwordRef.current?.value ?? form.password,
+      remember,
     };
 
     if (!credentials.identifier.trim() || !credentials.password) {
@@ -68,7 +70,7 @@ export default function LoginPage() {
     setPendingGoogleCredential(null);
     setLoading(true);
     try {
-      await googleSignIn(credential);
+      await googleSignIn(credential, undefined, remember);
       navigate("/dashboard");
     } catch (err) {
       if (err.response?.data?.code === "ROLE_REQUIRED") {
@@ -86,7 +88,7 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      await googleSignIn(pendingGoogleCredential, role);
+      await googleSignIn(pendingGoogleCredential, role, remember);
       setPendingGoogleCredential(null);
       navigate("/dashboard");
     } catch (err) {
@@ -143,6 +145,10 @@ export default function LoginPage() {
                   {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
                 </button>
               </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+              <label className="flex cursor-pointer items-center gap-2.5 font-medium text-slate-700"><input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)} className="h-4 w-4 rounded border-slate-300 accent-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700" />Remember me on this device</label>
+              <Link to="/forgot-password" className="font-semibold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-700">Forgot password?</Link>
             </div>
             <button type="submit" disabled={loading} aria-busy={loading} className="login-page__submit group flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-700 to-brand-600 px-4 font-semibold text-white shadow-[0_10px_20px_rgba(15,118,110,0.2)] hover:shadow-[0_14px_28px_rgba(15,118,110,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-70">
               {loading ? <><span className="login-page__spinner" aria-hidden="true" />Signing in...</> : <>Login<ArrowRight size={18} className="transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" /></>}

@@ -4,12 +4,17 @@ const jwt = require("jsonwebtoken");
 const { OAuth2Client } = require("google-auth-library");
 const pool = require("../config/db");
 const { requireAuth } = require("../middleware/auth");
+const { hashSecret, matchesHash, makeRecoveryCode, normalizeRecoveryCode, makeResetToken, emailConfigured, sendResetEmail } = require('../services/password-recovery');
 
 const router = express.Router();
 const googleClient = new OAuth2Client();
 
 router.get("/google-config", (_req, res) => {
   res.json({ clientId: process.env.GOOGLE_CLIENT_ID || null });
+});
+
+router.get('/recovery-config', (_req, res) => {
+  res.json({ emailAvailable: emailConfigured() });
 });
 
 function publicUser(user) {
@@ -22,12 +27,12 @@ function publicUser(user) {
   };
 }
 
-function makeToken(userId) {
-  return jwt.sign({}, process.env.JWT_SECRET, {
+function makeToken(userId, authVersion = 0, remember = false) {
+  return jwt.sign({ version: authVersion }, process.env.JWT_SECRET, {
     algorithm: "HS256",
     issuer: "boardbuddy-records-v2",
     subject: String(userId),
-    expiresIn: "1d",
+    expiresIn: remember ? "30d" : "1d",
   });
 }
 
@@ -63,19 +68,115 @@ router.post("/register", async (req, res) => {
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
+  const recoveryCode = makeRecoveryCode();
+  const db = await pool.getConnection();
   try {
-    await pool.execute(
+    await db.beginTransaction();
+    const [result] = await db.execute(
       "INSERT INTO users (full_name, username, email, password_hash, role) VALUES (?, ?, ?, ?, ?)",
       [name, normalizedUsername, normalizedEmail, passwordHash, role]
     );
+    await db.execute('INSERT INTO password_recovery (user_id, code_hash) VALUES (?, ?)', [result.insertId, hashSecret(normalizeRecoveryCode(recoveryCode))]);
+    await db.commit();
   } catch (error) {
+    await db.rollback();
     if (error.code === "ER_DUP_ENTRY") {
       return res.status(409).json({ message: "Username or email is already registered." });
     }
     throw error;
+  } finally {
+    db.release();
   }
 
-  res.status(201).json({ message: "Account created. Please log in with your username or email and password." });
+  res.status(201).json({ message: "Account created. Save your recovery code, then log in.", recoveryCode });
+});
+
+router.post('/recovery-code', requireAuth, async (req, res) => {
+  const [rows] = await pool.execute('SELECT password_hash FROM users WHERE id=?', [req.user.id]);
+  const currentPassword = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
+  if (rows[0]?.password_hash && !(await bcrypt.compare(currentPassword, rows[0].password_hash))) {
+    return res.status(401).json({ message: 'Enter your current password to create a new recovery code.' });
+  }
+  const recoveryCode = makeRecoveryCode();
+  await pool.execute('INSERT INTO password_recovery (user_id,code_hash) VALUES (?,?) ON DUPLICATE KEY UPDATE code_hash=VALUES(code_hash)', [req.user.id, hashSecret(normalizeRecoveryCode(recoveryCode))]);
+  res.json({ message: 'Save this code. Your previous recovery code no longer works.', recoveryCode });
+});
+
+router.post('/forgot-password', async (req, res) => {
+  const identifier = typeof req.body?.identifier === 'string' ? req.body.identifier.trim().toLowerCase().replace(/^@(?=[^@]+$)/, '') : '';
+  if (!identifier || identifier.length > 255) return res.status(400).json({ message: 'Enter your username or email.' });
+  if (!emailConfigured()) return res.status(503).json({ message: 'Email reset is not set up yet. Use your recovery code.' });
+  const message = 'If this account has an email address, a reset link will be sent.';
+  const [rows] = await pool.execute('SELECT u.id,u.email,u.password_hash,(pr.last_email_sent_at > DATE_SUB(NOW(), INTERVAL 1 MINUTE)) AS too_soon FROM users u LEFT JOIN password_recovery pr ON pr.user_id=u.id WHERE u.username=? OR u.email=? LIMIT 1', [identifier, identifier]);
+  const user = rows[0];
+  if (!user?.email || !user.password_hash || user.too_soon) return res.json({ message });
+  const token = makeResetToken();
+  const tokenHash = hashSecret(token);
+  await pool.execute('INSERT INTO password_recovery (user_id,email_token_hash,email_token_expires_at,last_email_sent_at) VALUES (?,?,DATE_ADD(NOW(), INTERVAL 30 MINUTE),NOW()) ON DUPLICATE KEY UPDATE email_token_hash=VALUES(email_token_hash),email_token_expires_at=VALUES(email_token_expires_at),last_email_sent_at=VALUES(last_email_sent_at)', [user.id, tokenHash]);
+  try {
+    await sendResetEmail(user.email, token);
+  } catch {
+    await pool.execute('UPDATE password_recovery SET email_token_hash=NULL,email_token_expires_at=NULL,last_email_sent_at=NULL WHERE user_id=? AND email_token_hash=?', [user.id, tokenHash]);
+    return res.status(503).json({ message: 'The reset email could not be sent. Please try again later or use your recovery code.' });
+  }
+  res.json({ message });
+});
+
+router.post('/reset-password', async (req, res) => {
+  const { token, password } = req.body || {};
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) return res.status(400).json({ message: 'This reset link is invalid or expired.' });
+  if (typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72) return res.status(400).json({ message: 'Password must be at least 8 characters and at most 72 bytes.' });
+  const tokenHash = hashSecret(token);
+  const [matches] = await pool.execute('SELECT user_id FROM password_recovery WHERE email_token_hash=? AND email_token_expires_at>NOW() LIMIT 1', [tokenHash]);
+  if (!matches.length) return res.status(400).json({ message: 'This reset link is invalid or expired.' });
+  const passwordHash = await bcrypt.hash(password, 12);
+  const db = await pool.getConnection();
+  try {
+    await db.beginTransaction();
+    const [rows] = await db.execute('SELECT user_id FROM password_recovery WHERE email_token_hash=? AND email_token_expires_at>NOW() FOR UPDATE', [tokenHash]);
+    if (!rows.length) {
+      await db.rollback();
+      return res.status(400).json({ message: 'This reset link is invalid or expired.' });
+    }
+    await db.execute('UPDATE users SET password_hash=?,auth_version=auth_version+1 WHERE id=?', [passwordHash, rows[0].user_id]);
+    await db.execute('UPDATE password_recovery SET code_hash=NULL,email_token_hash=NULL,email_token_expires_at=NULL WHERE user_id=?', [rows[0].user_id]);
+    await db.commit();
+  } catch (error) {
+    await db.rollback();
+    throw error;
+  } finally {
+    db.release();
+  }
+  res.json({ message: 'Password updated. You can now log in.' });
+});
+
+router.post('/reset-with-code', async (req, res) => {
+  const identifier = typeof req.body?.identifier === 'string' ? req.body.identifier.trim().toLowerCase().replace(/^@(?=[^@]+$)/, '') : '';
+  const code = normalizeRecoveryCode(req.body?.recoveryCode);
+  const password = req.body?.password;
+  if (!identifier || identifier.length > 255 || !/^[A-F0-9]{24}$/.test(code)) return res.status(400).json({ message: 'Check your username and recovery code.' });
+  if (typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72) return res.status(400).json({ message: 'Password must be at least 8 characters and at most 72 bytes.' });
+  const [matches] = await pool.execute('SELECT pr.code_hash FROM users u JOIN password_recovery pr ON pr.user_id=u.id WHERE u.username=? OR u.email=? LIMIT 1', [identifier, identifier]);
+  if (!matches.length || !matchesHash(code, matches[0].code_hash)) return res.status(400).json({ message: 'Check your username and recovery code.' });
+  const passwordHash = await bcrypt.hash(password, 12);
+  const db = await pool.getConnection();
+  try {
+    await db.beginTransaction();
+    const [rows] = await db.execute('SELECT u.id,pr.code_hash FROM users u JOIN password_recovery pr ON pr.user_id=u.id WHERE u.username=? OR u.email=? LIMIT 1 FOR UPDATE', [identifier, identifier]);
+    if (!rows.length || !matchesHash(code, rows[0].code_hash)) {
+      await db.rollback();
+      return res.status(400).json({ message: 'Check your username and recovery code.' });
+    }
+    await db.execute('UPDATE users SET password_hash=?,auth_version=auth_version+1 WHERE id=?', [passwordHash, rows[0].id]);
+    await db.execute('UPDATE password_recovery SET code_hash=NULL,email_token_hash=NULL,email_token_expires_at=NULL WHERE user_id=?', [rows[0].id]);
+    await db.commit();
+  } catch (error) {
+    await db.rollback();
+    throw error;
+  } finally {
+    db.release();
+  }
+  res.json({ message: 'Password updated. Your recovery code was used and can no longer be used again. Log in to create a new one.' });
 });
 
 router.post("/login", async (req, res) => {
@@ -88,7 +189,7 @@ router.post("/login", async (req, res) => {
   }
 
   const [rows] = await pool.execute(
-    "SELECT id, full_name, username, email, password_hash, role FROM users WHERE email = ? OR username = ? LIMIT 1",
+    "SELECT id, full_name, username, email, password_hash, auth_version, role FROM users WHERE email = ? OR username = ? LIMIT 1",
     [normalizedIdentifier, normalizedIdentifier]
   );
   const user = rows[0];
@@ -96,7 +197,7 @@ router.post("/login", async (req, res) => {
     return res.status(401).json({ message: "Invalid username, email, or password." });
   }
 
-  res.json({ token: makeToken(user.id), user: publicUser(user) });
+  res.json({ token: makeToken(user.id, user.auth_version, req.body?.remember === true), user: publicUser(user) });
 });
 
 router.post("/google", async (req, res) => {
@@ -131,16 +232,16 @@ router.post("/google", async (req, res) => {
   }
 
   const [googleUsers] = await pool.execute(
-    "SELECT id, full_name, username, email, role FROM users WHERE google_id = ? LIMIT 1",
+    "SELECT id, full_name, username, email, auth_version, role FROM users WHERE google_id = ? LIMIT 1",
     [profile.sub]
   );
   if (googleUsers.length > 0) {
     const user = googleUsers[0];
-    return res.json({ token: makeToken(user.id), user });
+    return res.json({ token: makeToken(user.id, user.auth_version, req.body?.remember === true), user: publicUser(user) });
   }
 
   const [emailUsers] = await pool.execute(
-    "SELECT id, full_name, username, email, google_id, role FROM users WHERE email = ? LIMIT 1",
+    "SELECT id, full_name, username, email, google_id, auth_version, role FROM users WHERE email = ? LIMIT 1",
     [email]
   );
   if (emailUsers.length > 0) {
@@ -167,7 +268,7 @@ router.post("/google", async (req, res) => {
       }
       throw error;
     }
-    return res.json({ token: makeToken(user.id), user: publicUser(user) });
+    return res.json({ token: makeToken(user.id, user.auth_version, req.body?.remember === true), user: publicUser(user) });
   }
 
   if (role !== "landlord" && role !== "tenant") {
@@ -191,7 +292,7 @@ router.post("/google", async (req, res) => {
   }
 
   const user = { id: result.insertId, full_name: name, username: null, email, role };
-  res.status(201).json({ token: makeToken(user.id), user });
+  res.status(201).json({ token: makeToken(user.id, 0, req.body?.remember === true), user });
 });
 
 router.get("/me", requireAuth, async (req, res) => {
