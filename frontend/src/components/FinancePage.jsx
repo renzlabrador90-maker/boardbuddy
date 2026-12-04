@@ -15,6 +15,7 @@ const emptyBill = () => {
   return { assignment_id: '', title: 'Monthly rent', billing_period: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`, amount: '', due_date: '' };
 };
 const emptyPayment = () => ({ bill_id: '', amount: null, method: 'Cash', reference: '', submission_key: crypto.randomUUID() });
+const emptyPaymentDetails = () => ({ gcash_name: '', gcash_number: '', bank_name: '', bank_account_name: '', bank_account_number: '' });
 const methods = [
   { name: 'Cash', icon: Banknote, description: 'Hand payment to your landlord.', card: 'border-[#b9e2d1] bg-gradient-to-br from-[#e6f6ee] to-[#f5fbf7] text-[#194b3c]', iconStyle: 'bg-[#ccebdc] text-[#176348]' },
   { name: 'GCash', icon: Smartphone, description: 'Use the details your landlord provides.', card: 'border-[#bddcf0] bg-gradient-to-br from-[#e5f3fb] to-[#f5fafe] text-[#194b6c]', iconStyle: 'bg-[#d0e8f8] text-[#23658d]' },
@@ -36,6 +37,7 @@ export default function FinancePage() {
   const [assignment, setAssignment] = useState(null);
   const [billForm, setBillForm] = useState(emptyBill);
   const [payment, setPayment] = useState(emptyPayment);
+  const [methodDetails, setMethodDetails] = useState(emptyPaymentDetails);
   const [review, setReview] = useState(null);
   const [receipt, setReceipt] = useState(null);
   const [billFilter, setBillFilter] = useState('All');
@@ -50,7 +52,7 @@ export default function FinancePage() {
     let active = true;
     Promise.all([api.get('/finance'), owner ? api.get('/tenants') : api.get('/tenancy')])
       .then(([finance, people]) => {
-        if (active) { setData(finance.data); setTenants(people.data.tenants || []); setAssignment(people.data.assignment || null); }
+        if (active) { setData(finance.data); setMethodDetails(finance.data.payment_details || emptyPaymentDetails()); setTenants(people.data.tenants || []); setAssignment(people.data.assignment || null); }
       })
       .catch(e => { if (active) setError(errorMessage(e)); })
       .finally(() => { if (active) setLoading(false); });
@@ -63,6 +65,17 @@ export default function FinancePage() {
       const { data: result } = await api.post(path, body);
       reset();
       setData((await api.get('/finance')).data);
+      setMessage(result.message);
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setBusy(false); }
+  }
+
+  async function saveMethodDetails(event) {
+    event.preventDefault(); setBusy(true); setError(''); setMessage('');
+    try {
+      const { data: result } = await api.put('/finance/payment-details', methodDetails);
+      setData(current => ({ ...current, payment_details: result.payment_details }));
+      setMethodDetails(result.payment_details);
       setMessage(result.message);
     } catch (e) { setError(errorMessage(e)); }
     finally { setBusy(false); }
@@ -154,6 +167,7 @@ export default function FinancePage() {
             {openBills.length > 0 && <div className="sm:col-span-2"><Field label="Amount paid (PHP)" required type="number" min="0.01" step="0.01" max={selectedBill?.available || '99999999.99'} value={paymentAmount} onChange={event => setPayment({ ...payment, amount: event.target.value })} /><p className="mt-1 text-xs text-slate-500">You can enter a smaller amount if you made a partial payment.</p></div>}
           </fieldset>
           <TenantPaymentMethods selected={payment.method} onSelect={method => setPayment(current => ({ ...current, method, reference: '' }))} busy={busy} />
+          {payment.method !== 'Cash' && <PaymentDestination method={payment.method} details={selectedBill || data.payment_details} />}
           <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-700">{payment.method === 'Cash' ? 'Give the cash to your landlord before recording it here.' : payment.method === 'GCash' ? 'Send the money using the GCash details from your landlord, then enter the reference number.' : 'Transfer the money using the bank details from your landlord, then enter the reference number.'} BoardBuddy does not send money.</p>
           <fieldset disabled={busy || !openBills.length} className="space-y-4">
             {payment.method !== 'Cash' && <Field label="Transaction reference number" required maxLength={150} value={payment.reference} onChange={event => setPayment({ ...payment, reference: event.target.value })} />}
@@ -170,7 +184,7 @@ export default function FinancePage() {
         </FinancePanel>
         {review && <FinancePanel icon={CheckCircle2} title={`Review payment #${review.id}`} description="Confirm only after checking that you received the money."><form onSubmit={event => { event.preventDefault(); submit(`/finance/payments/${review.id}/review`, review, () => setReview(null)); }}><fieldset disabled={busy} className="space-y-4"><label className="block text-sm font-medium">Decision<select className={inputClass} value={review.status} onChange={event => setReview({ ...review, status: event.target.value })}><option value="Paid">Confirm received</option><option value="Rejected">Reject submission</option></select></label><Field label="Review note (required for rejection)" maxLength={500} required={review.status === 'Rejected'} value={review.review_note} onChange={event => setReview({ ...review, review_note: event.target.value })} /><div className="flex gap-3"><button className={buttonClass}>{busy ? 'Saving…' : 'Save decision'}</button><button type="button" className={secondaryClass} onClick={() => setReview(null)}>Cancel</button></div></fieldset></form></FinancePanel>}
       </>}
-      {tab === 'methods' && owner && <PaymentMethodCards owner />}
+      {tab === 'methods' && owner && <PaymentMethodCards owner details={methodDetails} onChange={setMethodDetails} onSave={saveMethodDetails} busy={busy} />}
     </>}
     {receipt && <PaymentReceipt payment={receipt} onClose={() => setReceipt(null)} />}
   </div>;
@@ -201,8 +215,8 @@ function Filter({ value, onChange, options }) {
   return <label className="text-xs font-semibold uppercase tracking-wide text-slate-600">Filter by status<select className={`${inputClass} min-w-40 bg-white text-sm font-medium normal-case tracking-normal`} value={value} onChange={event => onChange(event.target.value)}>{options.map(option => <option key={option}>{option}</option>)}</select></label>;
 }
 
-function PaymentMethodCards({ owner = false, selected, onSelect, busy = false }) {
-  return <FinancePanel icon={Landmark} title="Payment methods" description={owner ? 'Tenants can record payments using these methods. Review each submission after receiving the money.' : 'Choose how you will pay your landlord. You can choose a method before a bill is issued.'}><div className="grid gap-4 sm:grid-cols-3">{methods.map(({ name, icon: Icon, description, card, iconStyle }) => {
+function PaymentMethodCards({ owner = false, selected, onSelect, busy = false, details, onChange, onSave }) {
+  return <FinancePanel icon={Landmark} title="Payment methods" description={owner ? 'Save your GCash and bank details so tenants know where to pay.' : 'Choose how you will pay your landlord. You can choose a method before a bill is issued.'}><div className="grid gap-4 sm:grid-cols-3">{methods.map(({ name, icon: Icon, description, card, iconStyle }) => {
     const active = !owner && selected === name;
     const Tag = owner ? 'div' : 'button';
     return <Tag
@@ -217,7 +231,22 @@ function PaymentMethodCards({ owner = false, selected, onSelect, busy = false })
       <span className="mt-4 block text-lg font-bold">{name}</span>
       <span className="mt-1 block text-sm leading-5 opacity-85">{description}</span>
     </Tag>;
-  })}</div></FinancePanel>;
+  })}</div>
+    {owner && <form onSubmit={onSave} className="mt-6 grid gap-5 lg:grid-cols-2">
+      <fieldset disabled={busy} className="space-y-4 rounded-2xl border border-sky-200 bg-sky-50/60 p-5"><legend className="sr-only">GCash details</legend><div className="flex items-center gap-2 text-lg font-bold text-[#0b2545]"><Smartphone size={20} aria-hidden="true" />GCash details</div><Field label="Account name" maxLength={100} autoComplete="off" value={details.gcash_name} onChange={event => onChange(current => ({ ...current, gcash_name: event.target.value }))} /><Field label="GCash mobile number" type="tel" inputMode="numeric" pattern="09[0-9]{9}" maxLength={11} placeholder="09XXXXXXXXX" value={details.gcash_number} onChange={event => onChange(current => ({ ...current, gcash_number: event.target.value }))} /><p className="text-xs text-slate-600">Leave both fields blank if you do not accept GCash.</p></fieldset>
+      <fieldset disabled={busy} className="space-y-4 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5"><legend className="sr-only">Bank transfer details</legend><div className="flex items-center gap-2 text-lg font-bold text-[#0b2545]"><Landmark size={20} aria-hidden="true" />Bank transfer details</div><Field label="Bank name" maxLength={100} value={details.bank_name} onChange={event => onChange(current => ({ ...current, bank_name: event.target.value }))} /><Field label="Account name" maxLength={100} value={details.bank_account_name} onChange={event => onChange(current => ({ ...current, bank_account_name: event.target.value }))} /><Field label="Account number" maxLength={50} value={details.bank_account_number} onChange={event => onChange(current => ({ ...current, bank_account_number: event.target.value }))} /><p className="text-xs text-slate-600">Leave all three fields blank if you do not accept bank transfers.</p></fieldset>
+      <div className="lg:col-span-2"><button type="submit" disabled={busy} className={buttonClass}>{busy ? 'Saving…' : 'Save payment details'}</button><p className="mt-2 text-xs text-slate-600">Tenants with a room assignment will see your saved details before recording a payment.</p></div>
+    </form>}
+  </FinancePanel>;
+}
+
+function PaymentDestination({ method, details }) {
+  const gcash = method === 'GCash';
+  const ready = gcash ? details?.gcash_name && details?.gcash_number : details?.bank_name && details?.bank_account_name && details?.bank_account_number;
+  return <div className={`rounded-xl border p-4 text-sm ${ready ? 'border-brand-200 bg-brand-50 text-[#0b2545]' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
+    <p className="font-bold">{gcash ? 'Landlord’s GCash details' : 'Landlord’s bank details'}</p>
+    {ready ? <dl className="mt-3 grid gap-2 sm:grid-cols-2">{!gcash && <div><dt className="text-xs text-slate-600">Bank</dt><dd className="font-semibold">{details.bank_name}</dd></div>}<div><dt className="text-xs text-slate-600">Account name</dt><dd className="font-semibold">{gcash ? details.gcash_name : details.bank_account_name}</dd></div><div><dt className="text-xs text-slate-600">{gcash ? 'Mobile number' : 'Account number'}</dt><dd className="font-semibold tabular-nums">{gcash ? details.gcash_number : details.bank_account_number}</dd></div></dl> : <p className="mt-1">Your landlord has not saved {gcash ? 'GCash' : 'bank transfer'} details yet. Ask them for the correct account before sending money.</p>}
+  </div>;
 }
 
 function TenantPaymentMethods({ selected, onSelect, busy }) {

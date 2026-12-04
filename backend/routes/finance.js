@@ -4,6 +4,8 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 router.use(requireAuth);
 const owner = requireRole('landlord');
 const tenant = requireRole('tenant');
+const paymentFields = ['gcash_name', 'gcash_number', 'bank_name', 'bank_account_name', 'bank_account_number'];
+const blankPaymentDetails = () => Object.fromEntries(paymentFields.map(field => [field, '']));
 function fail(message, status=400) { throw Object.assign(new Error(message), {status}); }
 function cents(value) {
   if (!/^\d{1,8}(\.\d{1,2})?$/.test(String(value))) fail('Enter a valid amount with up to two decimal places.');
@@ -23,9 +25,10 @@ function validDate(value) {
 function scope(user) { return user.role==='landlord' ? 'r.landlord_id' : 'a.tenant_id'; }
 const billSelect = `SELECT b.id,b.assignment_id,b.title,b.billing_period,b.amount,DATE_FORMAT(b.due_date,'%Y-%m-%d') AS due_date,
   DATEDIFF(b.due_date,CURRENT_DATE()) AS days_until_due,u.full_name,profile.photo AS tenant_photo,r.room_number,
+  details.gcash_name,details.gcash_number,details.bank_name,details.bank_account_name,details.bank_account_number,
   COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.bill_id=b.id AND p.status='Paid'),0) AS paid,
   COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.bill_id=b.id AND p.status='Pending'),0) AS pending
-  FROM bills b JOIN room_assignments a ON a.id=b.assignment_id JOIN rooms r ON r.id=a.room_id JOIN users u ON u.id=a.tenant_id LEFT JOIN user_profiles profile ON profile.user_id=u.id`;
+  FROM bills b JOIN room_assignments a ON a.id=b.assignment_id JOIN rooms r ON r.id=a.room_id JOIN users u ON u.id=a.tenant_id LEFT JOIN user_profiles profile ON profile.user_id=u.id LEFT JOIN landlord_payment_details details ON details.landlord_id=r.landlord_id`;
 async function billsFor(user) {
   const [rows]=await pool.execute(`${billSelect} WHERE ${scope(user)}=? ORDER BY b.due_date DESC,b.id DESC`,[user.id]);
   return rows.map(row=>{
@@ -44,9 +47,30 @@ async function paymentsFor(user) {
 }
 router.get('/',async(req,res)=>{
   const [bills,payments]=await Promise.all([billsFor(req.user),paymentsFor(req.user)]);
+  let landlordId=req.user.id;
+  if(req.user.role==='tenant') {
+    const [assignments]=await pool.execute('SELECT r.landlord_id FROM room_assignments a JOIN rooms r ON r.id=a.room_id WHERE a.tenant_id=? AND a.move_out_date IS NULL ORDER BY a.id DESC LIMIT 1',[req.user.id]);
+    landlordId=assignments[0]?.landlord_id;
+  }
+  const [details]=landlordId ? await pool.execute('SELECT gcash_name,gcash_number,bank_name,bank_account_name,bank_account_number FROM landlord_payment_details WHERE landlord_id=?',[landlordId]) : [[]];
   const unpaid=bills.filter(b=>b.balance>0).sort((a,b)=>a.due_date.localeCompare(b.due_date)||a.id-b.id);
   const sum=(list,key)=>list.reduce((n,row)=>n+Math.round(Number(row[key])*100),0)/100;
-  res.json({bills,payments,summary:{outstanding:sum(bills,'balance'),collected:sum(bills,'paid'),pending:sum(bills,'pending'),paid_bills:bills.filter(b=>b.balance===0).length,unpaid_bills:unpaid.length,overdue:unpaid.filter(b=>b.status==='Overdue').length,due_soon:unpaid.filter(b=>b.status==='Due soon').length,next_due:unpaid[0]?.due_date || null,current_bill:unpaid[0] || null}});
+  res.json({bills,payments,payment_details:details[0] || blankPaymentDetails(),summary:{outstanding:sum(bills,'balance'),collected:sum(bills,'paid'),pending:sum(bills,'pending'),paid_bills:bills.filter(b=>b.balance===0).length,unpaid_bills:unpaid.length,overdue:unpaid.filter(b=>b.status==='Overdue').length,due_soon:unpaid.filter(b=>b.status==='Due soon').length,next_due:unpaid[0]?.due_date || null,current_bill:unpaid[0] || null}});
+});
+router.put('/payment-details',owner,async(req,res)=>{
+  const body=req.body || {};
+  const details={};
+  for(const field of paymentFields) {
+    if(typeof body[field]!=='string') fail('Enter valid payment details.');
+    details[field]=body[field].trim();
+  }
+  if(details.gcash_name.length>100 || details.gcash_number.length>20 || details.bank_name.length>100 || details.bank_account_name.length>100 || details.bank_account_number.length>50) fail('Payment details are too long.');
+  if(Boolean(details.gcash_name)!==Boolean(details.gcash_number)) fail('Enter both the GCash name and number, or leave both blank.');
+  if(details.gcash_number && !/^09\d{9}$/.test(details.gcash_number)) fail('Enter an 11-digit GCash number starting with 09.');
+  if([details.bank_name,details.bank_account_name,details.bank_account_number].some(Boolean) && ![details.bank_name,details.bank_account_name,details.bank_account_number].every(Boolean)) fail('Enter the bank name, account name, and account number together.');
+  if(details.bank_account_number && !/^[A-Za-z0-9 -]{4,50}$/.test(details.bank_account_number)) fail('Enter a valid bank account number.');
+  await pool.execute('INSERT INTO landlord_payment_details (landlord_id,gcash_name,gcash_number,bank_name,bank_account_name,bank_account_number) VALUES (?,?,?,?,?,?) ON DUPLICATE KEY UPDATE gcash_name=VALUES(gcash_name),gcash_number=VALUES(gcash_number),bank_name=VALUES(bank_name),bank_account_name=VALUES(bank_account_name),bank_account_number=VALUES(bank_account_number)',[req.user.id,...paymentFields.map(field=>details[field])]);
+  res.json({message:'Payment details saved. Tenants can now view them.',payment_details:details});
 });
 router.post('/bills',owner,async(req,res)=>{
   const b=req.body || {};
