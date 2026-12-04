@@ -5,17 +5,32 @@ export const buttonClass = 'inline-flex min-h-10 items-center justify-center rou
 export const secondaryClass = 'inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-[15px] font-semibold text-[#0b2545] shadow-sm transition-[border-color,background-color,box-shadow] hover:border-brand-300 hover:bg-brand-50 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-50';
 export function Field({ label, ...props }) { return <label className="block text-[15px] font-semibold text-slate-700">{label}<input className={inputClass} {...props} /></label>; }
 export function Notice({ error, message }) { return error || message ? <p role={error ? 'alert' : 'status'} className={`mb-5 rounded-xl border p-4 text-sm font-medium ${error ? 'border-red-200 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>{error || message}</p> : null; }
+function resizeProfilePhoto(image) {
+  const scale = Math.min(1, 1024 / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Could not prepare photo');
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.82);
+}
 export function PhotoInput({ value, onChange, onError, label = 'Photo', hint = 'JPEG or PNG, up to 2 MB. Save to apply your changes.', disabled, profileStyle = false, fallbackInitial = '', widePreview = false, primaryButton = false, compact = false }) {
   const inputRef = useRef(null);
   const [fileName, setFileName] = useState('');
   async function choose(event) {
     const file = event.target.files[0]; event.target.value = '';
     if (!file) return;
-    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 2 * 1024 * 1024) { onError('Choose a JPEG or PNG photo under 2 MB.'); return; }
+    const maxSize = profileStyle ? 10 : 2;
+    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > maxSize * 1024 * 1024) { onError(`Choose a JPEG or PNG photo up to ${maxSize} MB.`); return; }
     try {
       const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); });
-      await new Promise((resolve, reject) => { const image = new Image(); image.onload = resolve; image.onerror = reject; image.src = data; });
-      onError(''); setFileName(file.name); onChange(data);
+      const image = await new Promise((resolve, reject) => { const loaded = new Image(); loaded.onload = () => resolve(loaded); loaded.onerror = reject; loaded.src = data; });
+      const photo = profileStyle ? resizeProfilePhoto(image) : data;
+      if (photo.length > 2800000) { onError('This photo could not be reduced enough. Choose another photo.'); return; }
+      onError(''); setFileName(file.name); onChange(photo);
     } catch { onError('This photo could not be opened. Choose another file.'); }
   }
   const fileStatus = fileName || 'No File Chosen';
