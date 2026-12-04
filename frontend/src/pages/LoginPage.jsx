@@ -103,15 +103,16 @@ export default function LoginPage() {
       <div className="login-page__photo absolute inset-0 -z-20 bg-cover bg-center" style={{ backgroundImage: `url(${boardingHousePhoto})` }} aria-hidden="true" />
       <div className="login-page__overlay absolute inset-0 -z-10" aria-hidden="true" />
 
-      <div className="mx-auto grid w-full max-w-7xl items-center gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-12">
+      <div className="login-page__layout mx-auto grid w-full max-w-7xl items-center gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-12">
         <div className="login-page__intro text-white">
-          <div className="flex items-center gap-3">
+          <div className="login-page__brand flex items-center gap-3">
             <img src="/boardbuddy-logo.svg" alt="" className="h-12 w-12 shrink-0 rounded-2xl bg-white object-contain shadow-[0_8px_24px_rgba(6,35,43,0.22)]" />
             <div>
               <p className="text-lg font-bold leading-tight tracking-tight">BoardBuddy</p>
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-teal-100/90">Boarding house portal</p>
             </div>
           </div>
+          <p className="login-page__mobile-intro mt-3 text-sm text-teal-50 lg:hidden">Your boarding house, all in one place.</p>
           <div className="mt-12 hidden lg:block">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-200">All in one place</p>
             <h2 className="mt-4 max-w-lg text-4xl font-bold leading-[1.12] tracking-tight xl:text-[2.75rem]">Manage rooms, payments, and updates with ease.</h2>
@@ -120,15 +121,15 @@ export default function LoginPage() {
         </div>
 
         <div className="login-page__card relative w-full max-w-xl justify-self-center overflow-hidden rounded-[28px] border border-white/70 bg-white/95 p-6 shadow-[0_28px_80px_rgba(3,24,44,0.34)] backdrop-blur-sm sm:p-9 lg:justify-self-end lg:p-10">
-          <div className="mb-8">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-700">Welcome back</p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0b2545] sm:text-[2.125rem]">Login to BoardBuddy</h1>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Enter your account details to continue.</p>
+          <div className="login-page__header mb-8">
+            <p className="login-page__eyebrow text-xs font-bold uppercase tracking-[0.16em] text-brand-700"><span className="sm:hidden">BoardBuddy account</span><span className="hidden sm:inline">Welcome back</span></p>
+            <h1 className="login-page__title mt-2 text-3xl font-bold tracking-tight text-[#0b2545] sm:text-[2.125rem]"><span className="sm:hidden">Welcome back</span><span className="hidden sm:inline">Login to BoardBuddy</span></h1>
+            <p className="login-page__subtitle mt-2 text-sm leading-6 text-slate-600">Enter your account details to continue.</p>
           </div>
 
           {error && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
-          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-6">
+          <form onSubmit={handleSubmit} autoComplete="off" className="login-page__form flex flex-col gap-6">
             <div>
               <label htmlFor="login-identifier" className="mb-2 block text-sm font-semibold text-slate-700">Username or email</label>
               <div className="relative">
@@ -146,8 +147,8 @@ export default function LoginPage() {
                 </button>
               </div>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-              <label className="flex cursor-pointer items-center gap-2.5 font-medium text-slate-700"><input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)} className="h-4 w-4 rounded border-slate-300 accent-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700" />Remember me on this device</label>
+            <div className="login-page__options flex flex-wrap items-center justify-between gap-3 text-sm">
+              <label className="flex cursor-pointer items-center gap-2.5 font-medium text-slate-700"><input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)} className="h-4 w-4 rounded border-slate-300 accent-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700" /><span className="sm:hidden">Remember me</span><span className="hidden sm:inline">Remember me on this device</span></label>
               <Link to="/forgot-password" className="font-semibold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-700">Forgot password?</Link>
             </div>
             <button type="submit" disabled={loading} aria-busy={loading} className="login-page__submit group flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-700 to-brand-600 px-4 font-semibold text-white shadow-[0_10px_20px_rgba(15,118,110,0.2)] hover:shadow-[0_14px_28px_rgba(15,118,110,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:opacity-70">
@@ -155,9 +156,9 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-7">
-            <div className="mb-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500"><span className="h-px flex-1 bg-slate-200" /><span>Or continue with</span><span className="h-px flex-1 bg-slate-200" /></div>
-            <div className="rounded-2xl border border-teal-100 bg-teal-50/70 px-4 py-4 sm:px-5">
+          <div className="login-page__alternatives mt-7">
+            <div className="login-page__divider mb-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500"><span className="h-px flex-1 bg-slate-200" /><span>Or continue with</span><span className="h-px flex-1 bg-slate-200" /></div>
+            <div className="login-page__google-panel rounded-2xl border border-teal-100 bg-teal-50/70 px-4 py-4 sm:px-5">
               <div className="login-page__google-button login-page__google-button--login mx-auto w-full max-w-[400px]">
                 <GoogleButton onCredential={handleGoogle} showDivider={false} showUnavailable maxWidth={400} />
               </div>
@@ -175,10 +176,10 @@ export default function LoginPage() {
             )}
           </div>
 
-          <div className="mt-6 border-t border-slate-200 pt-6 text-center">
-            <p className="mb-3 text-sm text-slate-600">New to BoardBuddy?</p>
-            <Link to="/register" className="login-page__submit flex min-h-14 w-full items-center justify-center rounded-xl bg-gradient-to-r from-brand-700 to-brand-600 px-4 text-sm font-semibold text-white shadow-[0_10px_20px_rgba(15,118,110,0.2)] hover:shadow-[0_14px_28px_rgba(15,118,110,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">Create an account</Link>
-            <p className="mt-3 text-xs text-slate-500">Choose Landlord or Tenant when you register.</p>
+          <div className="login-page__register mt-6 border-t border-slate-200 pt-6 text-center">
+            <p className="login-page__register-prompt mb-3 text-sm text-slate-600">New to BoardBuddy?</p>
+            <Link to="/register" className="login-page__submit login-page__register-link flex min-h-14 w-full items-center justify-center rounded-xl bg-gradient-to-r from-brand-700 to-brand-600 px-4 text-sm font-semibold text-white shadow-[0_10px_20px_rgba(15,118,110,0.2)] hover:shadow-[0_14px_28px_rgba(15,118,110,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">Create an account</Link>
+            <p className="login-page__register-note mt-3 text-xs text-slate-500">Choose Landlord or Tenant when you register.</p>
           </div>
         </div>
       </div>

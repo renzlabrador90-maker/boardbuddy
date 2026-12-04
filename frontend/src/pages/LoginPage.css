@@ -66,6 +66,159 @@
   animation: login-spin 750ms linear infinite;
 }
 
+@media (max-width: 639px) {
+  .login-page {
+    min-height: 100dvh;
+    display: block;
+    overflow: visible;
+    padding: 0;
+    background: #f5faf9;
+  }
+
+  .login-page__photo,
+  .login-page__overlay {
+    bottom: auto;
+    height: 190px;
+  }
+
+  .login-page__photo {
+    background-position: center 42%;
+  }
+
+  .login-page__overlay {
+    background: linear-gradient(110deg, rgba(7, 33, 59, 0.94), rgba(6, 72, 77, 0.73));
+  }
+
+  .login-page__layout {
+    display: block;
+  }
+
+  .login-page__intro {
+    padding: max(24px, env(safe-area-inset-top)) 22px 48px;
+  }
+
+  .login-page__brand img {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+
+  .login-page__brand p:first-child {
+    font-size: 1.125rem;
+  }
+
+  .login-page__brand p:last-child {
+    font-size: 0.625rem;
+    letter-spacing: 0.11em;
+  }
+
+  .login-page__mobile-intro {
+    margin-top: 12px;
+    font-size: 0.8125rem;
+  }
+
+  .login-page__card {
+    max-width: none;
+    min-height: calc(100dvh - 125px);
+    margin-top: -20px;
+    padding: 27px 22px max(26px, env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 28px 28px 0 0;
+    background: #fff;
+    box-shadow: 0 -12px 38px rgba(3, 24, 44, 0.13);
+    backdrop-filter: none;
+  }
+
+  .login-page__header {
+    margin-bottom: 22px;
+  }
+
+  .login-page__title {
+    margin-top: 5px;
+    font-size: clamp(1.65rem, 7vw, 1.9rem);
+    line-height: 1.2;
+  }
+
+  .login-page__subtitle {
+    margin-top: 5px;
+  }
+
+  .login-page__form {
+    gap: 16px;
+  }
+
+  .login-page__form > div > label {
+    margin-bottom: 6px;
+  }
+
+  .login-page__input,
+  .login-page__form .login-page__submit {
+    min-height: 50px;
+  }
+
+  .login-page__input {
+    font-size: 16px;
+  }
+
+  .login-page__options {
+    flex-wrap: nowrap;
+    gap: 10px;
+    font-size: 0.8125rem;
+  }
+
+  .login-page__options label,
+  .login-page__options a {
+    white-space: nowrap;
+  }
+
+  .login-page__alternatives {
+    margin-top: 22px;
+  }
+
+  .login-page__divider {
+    margin-bottom: 12px;
+    font-size: 0.6875rem;
+  }
+
+  .login-page__google-panel {
+    padding: 10px 12px;
+    background: #f2fbf8;
+  }
+
+  .login-page__register {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 20px;
+    padding-top: 18px;
+  }
+
+  .login-page__register-prompt {
+    margin: 0;
+  }
+
+  .login-page__register-link {
+    display: inline-flex;
+    width: auto;
+    min-height: 40px;
+    padding: 0 3px;
+    background: transparent;
+    box-shadow: none;
+    color: #0b766d;
+  }
+
+  .login-page__register-link:hover {
+    transform: none !important;
+    box-shadow: none;
+    text-decoration: underline;
+  }
+
+  .login-page__register-note {
+    display: none;
+  }
+}
+
 @keyframes login-photo-drift {
   from { transform: scale(1.04) translate3d(0, 0, 0); }
   to { transform: scale(1.13) translate3d(-1.5%, -0.5%, 0); }
