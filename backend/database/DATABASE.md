@@ -2,7 +2,7 @@
 
 I use `schema.sql` to create a new BoardBuddy database. It includes tables for accounts, profiles, boarding houses, rooms, assignments, invitations, join requests, bills, payments, maintenance requests, and announcements.
 
-For an existing database, I run `npm run db:migrate` from the backend folder. This adds missing feature tables without deleting my records. It does not automatically change existing column definitions. The older `add_google_signin.sql` is only for databases created before Google sign-in was added.
+For an existing database, I run `npm run db:migrate` from the backend folder. This adds missing feature tables and applies the account, room, and announcement column updates used by the current app without deleting records. The older `add_google_signin.sql` is only for databases created before Google sign-in was added.
 
 ## IDs
 
